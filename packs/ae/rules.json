@@ -1,0 +1,59 @@
+[
+  {
+    "id": "AE-PDPL-SEC13-ENC",
+    "name": "UAE Federal Decree-Law No. 45 of 2021 (PDPL) - Technical and Organizational Data Security Measures",
+    "jurisdiction": "AE",
+    "standard": "UAE Federal Decree-Law No. 45 of 2021 on Personal Data Protection, Article 13",
+    "what_it_decides": "Mandates that controllers and processors implement technical and organizational measures including cryptographic encryption at rest and in transit to protect personal data against breach or unauthorized access.",
+    "values": {
+      "requires_encryption_at_rest": true,
+      "requires_encryption_in_transit": true,
+      "minimum_aes_bits": 256,
+      "minimum_tls_version": "1.3"
+    },
+    "source_url": "https://tdra.gov.ae/en/about/laws-and-regulations/federal-decree-law-no-45-of-2021-on-personal-data-protection",
+    "checked_on": "2026-11-29"
+  },
+  {
+    "id": "AE-FTA-VAT-INV10K",
+    "name": "UAE VAT Executive Regulation Article 59 - Mandatory Full Tax Invoice Threshold (AED 10,000)",
+    "jurisdiction": "AE",
+    "standard": "Cabinet Decision No. 52 of 2017 on the Executive Regulation of Federal Decree-Law No. 8 of 2017 on Value Added Tax, Article 59",
+    "what_it_decides": "Mandates a full tax invoice specifying recipient name, address, and TRN for any taxable supply where consideration is equal to or exceeds AED 10,000; simplified tax invoice only permitted below AED 10,000.",
+    "values": {
+      "threshold_amount": 10000.0,
+      "requires_buyer_name": true,
+      "requires_buyer_trn": true,
+      "currency": "AED"
+    },
+    "source_url": "https://tax.gov.ae/en/taxes/vat/vat.topics/tax.invoices.aspx",
+    "checked_on": "2026-11-29"
+  },
+  {
+    "id": "AE-NESA-IAS-MFA",
+    "name": "UAE Information Assurance Standards (NESA IAS) - Mandatory Privileged Access MFA",
+    "jurisdiction": "AE",
+    "standard": "National Electronic Security Authority (NESA) UAE Information Assurance Standards Section M1.2",
+    "what_it_decides": "Mandates multi-factor authentication (MFA) and cryptographic session token verification for all administrative and privileged access to critical information infrastructure.",
+    "values": {
+      "requires_mfa_for_admin": true,
+      "session_timeout_minutes": 15
+    },
+    "source_url": "https://tdra.gov.ae/en/about/laws-and-regulations/cybersecurity",
+    "checked_on": "2026-11-29"
+  },
+  {
+    "id": "AE-CBUAE-CPR-AUDIT",
+    "name": "Central Bank of the UAE Consumer Protection Regulation - Automated Decision Governance & 5-Year Log Retention",
+    "jurisdiction": "AE",
+    "standard": "Central Bank of the UAE Consumer Protection Regulation (Circular No. 8/2020) Article 7 & Consumer Protection Standards",
+    "what_it_decides": "Requires financial entities using automated credit scoring or decision algorithms to maintain human review oversight for high-impact decisions and retain tamper-evident audit logs for at least 5 years (1825 days).",
+    "values": {
+      "min_retention_days": 1825,
+      "requires_human_oversight_for_high_risk": true,
+      "requires_audit_trail": true
+    },
+    "source_url": "https://centralbank.ae/en/regulations/consumer-protection",
+    "checked_on": "2026-11-29"
+  }
+]

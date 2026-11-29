@@ -198,6 +198,7 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 |---|---|---|---|---|
 | `CA` | Canada | PIPEDA Principle 7, CRA Memo 15.1, CCCS ITSG-33, TBS ADM | 2026-11-27 | Active |
 | `IN` | India | DPDP Act 2023 Sec 8 & 9, CERT-In Directions 2022, RBI IT Gov 2023 | 2026-11-27 | Active |
+| `AE` | United Arab Emirates | UAE PDPL Art 13, FTA VAT Art 59, NESA IAS M1.2, CBUAE CPR 2020 | 2026-11-29 | Active |
 
 ### Canadian (CA) Regulatory Rules
 
@@ -212,6 +213,13 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 - **IN-DPDP-SEC9-CHILD**: DPDP Act 2023 Section 9 - Additional Obligations in Relation to Children. Prohibits behavioral monitoring, tracking, or targeted advertising directed at children, and requires verifiable parental consent. Source: [Ministry of Electronics and Information Technology (MeitY)](https://www.meity.gov.in/writereaddata/files/Digital_Personal_Data_Protection_Act_2023.pdf).
 - **IN-CERTIN-DIR2022-LOGS**: CERT-In Cyber Security Directions (No. 20(3)/2022-CERT-In) Section 2(v). Mandates that corporate entities maintain system and audit logs securely within India for a rolling 180-day period. Source: [Indian Computer Emergency Response Team (CERT-In)](https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf).
 - **IN-RBI-ITGOV-2023-AI**: Reserve Bank of India Master Direction - IT Governance, Risk, Controls and Assurance Practices (2023). Requires model explainability, verifiable audit trails, and human oversight for high-risk automated decision systems. Source: [Reserve Bank of India (RBI)](https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12562).
+
+### United Arab Emirates (AE) Regulatory Rules
+
+- **AE-PDPL-SEC13-ENC**: UAE Federal Decree-Law No. 45 of 2021 on Personal Data Protection, Article 13. Mandates technical and organizational safeguards including cryptographic encryption at rest and in transit. Source: [Telecommunications and Digital Government Regulatory Authority (TDRA)](https://tdra.gov.ae/en/about/laws-and-regulations/federal-decree-law-no-45-of-2021-on-personal-data-protection).
+- **AE-FTA-VAT-INV10K**: Cabinet Decision No. 52 of 2017 on the Executive Regulation of Federal Decree-Law No. 8 of 2017 on VAT, Article 59. Mandates full tax invoice specifying recipient legal name and TRN for supplies >= AED 10,000. Source: [Federal Tax Authority (FTA)](https://tax.gov.ae/en/taxes/vat/vat.topics/tax.invoices.aspx).
+- **AE-NESA-IAS-MFA**: National Electronic Security Authority (NESA) UAE Information Assurance Standards Section M1.2. Mandates multi-factor authentication (MFA) for administrative and privileged access sessions. Source: [UAE Cyber Security Council / TDRA](https://tdra.gov.ae/en/about/laws-and-regulations/cybersecurity).
+- **AE-CBUAE-CPR-AUDIT**: Central Bank of the UAE Consumer Protection Regulation (Circular No. 8/2020) Article 7 & Standards. Requires human oversight for high-risk automated decisions and mandatory 5-year (1825-day) log retention. Source: [Central Bank of the UAE (CBUAE)](https://centralbank.ae/en/regulations/consumer-protection).
 
 > **Disclaimer**: Not legal or tax advice - check the official source.
 

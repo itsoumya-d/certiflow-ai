@@ -192,3 +192,118 @@ describe('Country Packs - India (IN)', () => {
     expect(validDecision.approved).toBe(true);
   });
 });
+
+describe('Country Packs - United Arab Emirates (AE)', () => {
+  const packsDir = path.resolve(__dirname, '../../packs');
+
+  test('loadCountryPack loads valid UAE regulatory rules from packs/ae/rules.json', () => {
+    const rules = loadCountryPack('ae', packsDir);
+    expect(rules.length).toBeGreaterThanOrEqual(4);
+
+    rules.forEach((rule) => {
+      expect(rule).toHaveProperty('id');
+      expect(rule).toHaveProperty('name');
+      expect(rule.jurisdiction).toBe('AE');
+      expect(rule).toHaveProperty('standard');
+      expect(rule).toHaveProperty('what_it_decides');
+      expect(rule).toHaveProperty('values');
+      expect(rule).toHaveProperty('source_url');
+      expect(rule).toHaveProperty('checked_on');
+      expect(rule.source_url).toMatch(/^https:\/\/(?:[^/]+\.)?(gov\.ae|centralbank\.ae)/);
+    });
+  });
+
+  test('evaluateCompliancePolicy enforces UAE PDPL Article 13 data encryption', () => {
+    // Unencrypted PII -> rejected
+    const unencrypted = evaluateCompliancePolicy('store_pii', { encrypted: false, userId: 'ae-usr-101' }, 'ae', { packsDir });
+    expect(unencrypted.approved).toBe(false);
+    expect(unencrypted.ruleId).toBe('AE-PDPL-SEC13-ENC');
+    expect(unencrypted.source_url).toContain('tdra.gov.ae');
+
+    // Encrypted PII -> approved
+    const encrypted = evaluateCompliancePolicy('store_pii', { encrypted: true, userId: 'ae-usr-101' }, 'ae', { packsDir });
+    expect(encrypted.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces FTA VAT invoice threshold (AED 10,000)', () => {
+    // Under AED 10,000 without buyer TRN -> approved (simplified tax invoice)
+    const resUnder = evaluateCompliancePolicy('issue_invoice', { amountAED: 9999.00 }, 'ae', { packsDir });
+    expect(resUnder.approved).toBe(true);
+
+    // Over or equal to AED 10,000 without buyer name and TRN -> rejected (full tax invoice required)
+    const resOverMissing = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountAED: 10000.00, buyerName: 'Emirates Telecom', buyerTRN: '' },
+      'ae',
+      { packsDir }
+    );
+    expect(resOverMissing.approved).toBe(false);
+    expect(resOverMissing.ruleId).toBe('AE-FTA-VAT-INV10K');
+    expect(resOverMissing.reason).toContain('AED 10000.00');
+    expect(resOverMissing.source_url).toContain('tax.gov.ae');
+
+    // Over AED 10,000 with valid buyer name and TRN -> approved
+    const resValid = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountAED: 25000.00, buyerName: 'Emirates Telecom PJSC', buyerTRN: '100234567800003' },
+      'ae',
+      { packsDir }
+    );
+    expect(resValid.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces NESA IAS privileged access MFA', () => {
+    // Unverified admin session -> rejected
+    const unverified = evaluateCompliancePolicy('privileged_admin_session', { mfaVerified: false }, 'ae', { packsDir });
+    expect(unverified.approved).toBe(false);
+    expect(unverified.ruleId).toBe('AE-NESA-IAS-MFA');
+    expect(unverified.source_url).toContain('tdra.gov.ae');
+
+    // MFA verified -> approved
+    const verified = evaluateCompliancePolicy('privileged_admin_session', { mfaVerified: true }, 'ae', { packsDir });
+    expect(verified.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces CBUAE high-risk automated decision human oversight and log retention', () => {
+    // High impact without human auditor approval -> rejected
+    const unreviewed = evaluateCompliancePolicy(
+      'automated_scoring_decision',
+      { impactLevel: 'high', humanAuditorApproved: false },
+      'ae',
+      { packsDir }
+    );
+    expect(unreviewed.approved).toBe(false);
+    expect(unreviewed.ruleId).toBe('AE-CBUAE-CPR-AUDIT');
+    expect(unreviewed.reason).toContain('Central Bank of the UAE');
+    expect(unreviewed.source_url).toContain('centralbank.ae');
+
+    // High impact with human auditor approval -> approved
+    const reviewed = evaluateCompliancePolicy(
+      'automated_scoring_decision',
+      { impactLevel: 'high', humanAuditorApproved: true },
+      'ae',
+      { packsDir }
+    );
+    expect(reviewed.approved).toBe(true);
+
+    // Retention less than 1825 days (5 years) -> rejected
+    const shortRetention = evaluateCompliancePolicy(
+      'audit_log_retention',
+      { retentionDays: 365 },
+      'ae',
+      { packsDir }
+    );
+    expect(shortRetention.approved).toBe(false);
+    expect(shortRetention.ruleId).toBe('AE-CBUAE-CPR-AUDIT');
+    expect(shortRetention.reason).toContain('1825 days');
+
+    // Retention of 1825 days -> approved
+    const validRetention = evaluateCompliancePolicy(
+      'audit_log_retention',
+      { retentionDays: 1825 },
+      'ae',
+      { packsDir }
+    );
+    expect(validRetention.approved).toBe(true);
+  });
+});
