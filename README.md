@@ -116,6 +116,22 @@ npm test -- __tests__/lib/benchmark.test.ts
 
 ---
 
+## 🧪 Runnable Examples
+
+Explore the core cryptographic evidence ledger and spend governance engine directly:
+
+```bash
+# Run the standalone end-to-end compliance workflow:
+npm run example
+
+# Or execute with node directly:
+node examples/quickstart.mjs
+```
+
+See [`examples/README.md`](examples/README.md) for architecture details, TypeScript integration, and zero-knowledge auditor inclusion proof verification.
+
+---
+
 ## 🛠️ Tech Stack
 
 - **Framework**: Next.js 14 (App Router)
