@@ -199,6 +199,14 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 | `CA` | Canada | PIPEDA Principle 7, CRA Memo 15.1, CCCS ITSG-33, TBS ADM | 2026-11-27 | Active |
 | `IN` | India | DPDP Act 2023 Sec 8 & 9, CERT-In Directions 2022, RBI IT Gov 2023 | 2026-11-27 | Active |
 | `AE` | United Arab Emirates | UAE PDPL Art 13, FTA VAT Art 59, NESA IAS M1.2, CBUAE CPR 2020 | 2026-11-29 | Active |
+| `NZ` | New Zealand | Privacy Act 2020 IPP 5 & s 114, NZISM v3.7 Ch 17, IRD GST s 24BA | 2026-11-29 | Active |
+
+### New Zealand (NZ) Regulatory Rules
+
+- **NZ-PRIVACY-IPP5-ENC**: Privacy Act 2020 IPP 5 - Security and Storage of Personal Information. Mandates that agencies implement reasonable security safeguards including cryptographic encryption at rest (AES-256) and in transit (TLS 1.3) to prevent unauthorized access or disclosure of personal data. Source: [New Zealand Parliamentary Counsel Office](https://www.legislation.govt.nz/act/public/2020/0031/latest/LMS23223.html).
+- **NZ-IRD-GST-INV200**: Inland Revenue Department (IRD) - Taxable Supply Information Threshold (NZD 200). Enforces mandatory recipient legal name requirements for taxable supplies equal to or exceeding NZD 200 for valid GST input tax deductions. Source: [Inland Revenue Department (Te Tari Taake)](https://www.ird.govt.nz/gst/tax-invoices-for-gst).
+- **NZ-NZISM-CRYPTO-PBKDF2**: New Zealand Information Security Manual (NZISM) v3.7 Section 17.1. Mandates a cryptographic floor of at least 600,000 PBKDF2 iterations for symmetric key derivation and authenticated ciphers (AES-256-GCM). Source: [National Cyber Security Centre (NCSC) New Zealand](https://www.ncsc.govt.nz/information-security-manual/17-cryptography/).
+- **NZ-PRIVACY-BREACH-114**: Privacy Act 2020 Part 6 Section 114 - Mandatory Notifiable Privacy Breach Reporting. Mandates notification to the Privacy Commissioner and affected individuals as soon as practicable for breaches causing serious harm. Source: [Office of the Privacy Commissioner (Te Mana Mātāpono Matatapu)](https://privacy.org.nz/privacy-act-2020/notify-us/).
 
 ### Canadian (CA) Regulatory Rules
 
