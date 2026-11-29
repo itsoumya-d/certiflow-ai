@@ -28,6 +28,10 @@ const OFFICIAL_DOMAIN_PATTERNS: Record<string, { pattern: RegExp; description: s
     pattern: /(^|\.)(gov\.in|nic\.in|rbi\.org\.in|cert-in\.org\.in)$/i,
     description: 'an official Indian government or statutory regulatory domain (*.gov.in, *.nic.in, *.cert-in.org.in, *.rbi.org.in)',
   },
+  ae: {
+    pattern: /(^|\.)(gov\.ae|centralbank\.ae)$/i,
+    description: 'an official UAE federal government or statutory authority domain (*.gov.ae or *.centralbank.ae)',
+  },
 };
 
 export function loadCountryPack(country: string = 'ca', customBaseDir?: string): CountryRule[] {
@@ -223,6 +227,86 @@ export function evaluateCompliancePolicy(
               source_url: rbiRule.source_url,
             };
           }
+        }
+      }
+    }
+  }
+
+  if (norm === 'ae') {
+    if (action === 'store_pii') {
+      const pdplRule = rules.find((r) => r.id === 'AE-PDPL-SEC13-ENC');
+      if (pdplRule) {
+        if (!payload.encrypted) {
+          return {
+            approved: false,
+            ruleId: pdplRule.id,
+            reason: 'UAE Federal Decree-Law No. 45 of 2021 Article 13 mandates technical safeguards including encryption at rest and in transit.',
+            source_url: pdplRule.source_url,
+          };
+        }
+      }
+    }
+
+    if (action === 'issue_invoice') {
+      const ftaRule = rules.find((r) => r.id === 'AE-FTA-VAT-INV10K');
+      if (ftaRule) {
+        const amount = typeof payload.amountAED === 'number' ? payload.amountAED : 0;
+        const threshold = typeof ftaRule.values.threshold_amount === 'number' ? ftaRule.values.threshold_amount : 10000.0;
+        const buyerName = typeof payload.buyerName === 'string' ? payload.buyerName.trim() : '';
+        const buyerTRN = typeof payload.buyerTRN === 'string' ? payload.buyerTRN.trim() : '';
+        if (amount >= threshold) {
+          if (!buyerName || !buyerTRN) {
+            return {
+              approved: false,
+              ruleId: ftaRule.id,
+              reason: `Cabinet Decision No. 52 of 2017 Article 59 requires recipient legal name and TRN on tax invoices equal to or exceeding AED ${threshold.toFixed(2)}.`,
+              source_url: ftaRule.source_url,
+            };
+          }
+        }
+      }
+    }
+
+    if (action === 'privileged_admin_session') {
+      const nesaRule = rules.find((r) => r.id === 'AE-NESA-IAS-MFA');
+      if (nesaRule) {
+        if (!payload.mfaVerified) {
+          return {
+            approved: false,
+            ruleId: nesaRule.id,
+            reason: 'National Electronic Security Authority (NESA) IAS Section M1.2 mandates MFA verification for privileged administrative access.',
+            source_url: nesaRule.source_url,
+          };
+        }
+      }
+    }
+
+    if (action === 'automated_scoring_decision') {
+      const cbRule = rules.find((r) => r.id === 'AE-CBUAE-CPR-AUDIT');
+      if (cbRule) {
+        if (payload.impactLevel === 'high' && !payload.humanAuditorApproved) {
+          return {
+            approved: false,
+            ruleId: cbRule.id,
+            reason: 'Central Bank of the UAE Consumer Protection Standards mandate human oversight for high-risk automated decision-making.',
+            source_url: cbRule.source_url,
+          };
+        }
+      }
+    }
+
+    if (action === 'audit_log_retention') {
+      const cbRule = rules.find((r) => r.id === 'AE-CBUAE-CPR-AUDIT');
+      if (cbRule) {
+        const retentionDays = typeof payload.retentionDays === 'number' ? payload.retentionDays : 0;
+        const minDays = typeof cbRule.values.min_retention_days === 'number' ? cbRule.values.min_retention_days : 1825;
+        if (retentionDays < minDays) {
+          return {
+            approved: false,
+            ruleId: cbRule.id,
+            reason: `Central Bank of the UAE regulatory standards require transaction and audit logs to be retained for at least ${minDays} days (5 years).`,
+            source_url: cbRule.source_url,
+          };
         }
       }
     }

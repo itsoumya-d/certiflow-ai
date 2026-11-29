@@ -1,0 +1,32 @@
+{
+  "jurisdiction": "AE",
+  "country_name": "United Arab Emirates",
+  "generated_at": "2026-11-29T12:00:00Z",
+  "disclaimer": "Not legal or tax advice - check the official source.",
+  "sources": [
+    {
+      "rule_id": "AE-PDPL-SEC13-ENC",
+      "authority": "Telecommunications and Digital Government Regulatory Authority (TDRA) / UAE Data Office",
+      "url": "https://tdra.gov.ae/en/about/laws-and-regulations/federal-decree-law-no-45-of-2021-on-personal-data-protection",
+      "accessed_on": "2026-11-29"
+    },
+    {
+      "rule_id": "AE-FTA-VAT-INV10K",
+      "authority": "Federal Tax Authority (FTA)",
+      "url": "https://tax.gov.ae/en/taxes/vat/vat.topics/tax.invoices.aspx",
+      "accessed_on": "2026-11-29"
+    },
+    {
+      "rule_id": "AE-NESA-IAS-MFA",
+      "authority": "UAE Cyber Security Council / National Electronic Security Authority (NESA)",
+      "url": "https://tdra.gov.ae/en/about/laws-and-regulations/cybersecurity",
+      "accessed_on": "2026-11-29"
+    },
+    {
+      "rule_id": "AE-CBUAE-CPR-AUDIT",
+      "authority": "Central Bank of the United Arab Emirates (CBUAE)",
+      "url": "https://centralbank.ae/en/regulations/consumer-protection",
+      "accessed_on": "2026-11-29"
+    }
+  ]
+}
