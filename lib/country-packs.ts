@@ -32,6 +32,10 @@ const OFFICIAL_DOMAIN_PATTERNS: Record<string, { pattern: RegExp; description: s
     pattern: /(^|\.)(gov\.ae|centralbank\.ae)$/i,
     description: 'an official UAE federal government or statutory authority domain (*.gov.ae or *.centralbank.ae)',
   },
+  nz: {
+    pattern: /(^|\.)(govt\.nz|parliament\.nz|privacy\.org\.nz|ncsc\.govt\.nz|ird\.govt\.nz)$/i,
+    description: 'an official New Zealand government, parliament, or statutory regulatory domain (*.govt.nz, *.privacy.org.nz, *.ncsc.govt.nz, *.ird.govt.nz)',
+  },
 };
 
 export function loadCountryPack(country: string = 'ca', customBaseDir?: string): CountryRule[] {
@@ -306,6 +310,71 @@ export function evaluateCompliancePolicy(
             ruleId: cbRule.id,
             reason: `Central Bank of the UAE regulatory standards require transaction and audit logs to be retained for at least ${minDays} days (5 years).`,
             source_url: cbRule.source_url,
+          };
+        }
+      }
+    }
+  }
+
+  if (norm === 'nz') {
+    if (action === 'store_pii') {
+      const ipp5Rule = rules.find((r) => r.id === 'NZ-PRIVACY-IPP5-ENC');
+      if (ipp5Rule) {
+        if (!payload.encrypted) {
+          return {
+            approved: false,
+            ruleId: ipp5Rule.id,
+            reason: 'Privacy Act 2020 IPP 5 mandates reasonable security safeguards including cryptographic encryption at rest and in transit.',
+            source_url: ipp5Rule.source_url,
+          };
+        }
+      }
+    }
+
+    if (action === 'issue_invoice') {
+      const irdRule = rules.find((r) => r.id === 'NZ-IRD-GST-INV200');
+      if (irdRule) {
+        const amount = typeof payload.amountNZD === 'number' ? payload.amountNZD : 0;
+        const threshold = typeof irdRule.values.threshold_amount === 'number' ? irdRule.values.threshold_amount : 200.0;
+        const buyerName = typeof payload.buyerName === 'string' ? payload.buyerName.trim() : '';
+        if (amount >= threshold) {
+          if (!buyerName) {
+            return {
+              approved: false,
+              ruleId: irdRule.id,
+              reason: `Inland Revenue Department (IRD) Taxable Supply Information rules mandate recipient legal name on supplies equal to or exceeding NZD ${threshold.toFixed(2)}.`,
+              source_url: irdRule.source_url,
+            };
+          }
+        }
+      }
+    }
+
+    if (action === 'cryptographic_vault_key_derivation' || action === 'cryptographic_security') {
+      const nzismRule = rules.find((r) => r.id === 'NZ-NZISM-CRYPTO-PBKDF2');
+      if (nzismRule) {
+        const iterations = typeof payload.iterations === 'number' ? payload.iterations : 0;
+        const minIterations = typeof nzismRule.values.minimum_pbkdf2_iterations === 'number' ? nzismRule.values.minimum_pbkdf2_iterations : 600000;
+        if (iterations < minIterations) {
+          return {
+            approved: false,
+            ruleId: nzismRule.id,
+            reason: `NZISM Chapter 17 mandates a minimum of ${minIterations.toLocaleString()} PBKDF2 iterations for symmetric cryptographic key derivation.`,
+            source_url: nzismRule.source_url,
+          };
+        }
+      }
+    }
+
+    if (action === 'report_privacy_breach') {
+      const breachRule = rules.find((r) => r.id === 'NZ-PRIVACY-BREACH-114');
+      if (breachRule) {
+        if (payload.causesSeriousHarm && !payload.commissionerNotified) {
+          return {
+            approved: false,
+            ruleId: breachRule.id,
+            reason: 'Privacy Act 2020 Section 114 mandates reporting notifiable privacy breaches causing serious harm to the Privacy Commissioner as soon as practicable.',
+            source_url: breachRule.source_url,
           };
         }
       }

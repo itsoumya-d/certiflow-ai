@@ -1,0 +1,32 @@
+{
+  "jurisdiction": "NZ",
+  "country_name": "New Zealand",
+  "generated_at": "2026-11-29T12:00:00Z",
+  "disclaimer": "Not legal or tax advice - check the official source.",
+  "sources": [
+    {
+      "rule_id": "NZ-PRIVACY-IPP5-ENC",
+      "authority": "New Zealand Parliamentary Counsel Office / Office of the Privacy Commissioner",
+      "url": "https://www.legislation.govt.nz/act/public/2020/0031/latest/LMS23223.html",
+      "accessed_on": "2026-11-29"
+    },
+    {
+      "rule_id": "NZ-IRD-GST-INV200",
+      "authority": "Inland Revenue Department (Te Tari Taake / IRD)",
+      "url": "https://www.ird.govt.nz/gst/tax-invoices-for-gst",
+      "accessed_on": "2026-11-29"
+    },
+    {
+      "rule_id": "NZ-NZISM-CRYPTO-PBKDF2",
+      "authority": "National Cyber Security Centre (NCSC) New Zealand",
+      "url": "https://www.ncsc.govt.nz/information-security-manual/17-cryptography/",
+      "accessed_on": "2026-11-29"
+    },
+    {
+      "rule_id": "NZ-PRIVACY-BREACH-114",
+      "authority": "Office of the Privacy Commissioner (Te Mana Mātāpono Matatapu)",
+      "url": "https://privacy.org.nz/privacy-act-2020/notify-us/",
+      "accessed_on": "2026-11-29"
+    }
+  ]
+}

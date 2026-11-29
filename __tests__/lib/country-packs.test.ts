@@ -307,3 +307,112 @@ describe('Country Packs - United Arab Emirates (AE)', () => {
     expect(validRetention.approved).toBe(true);
   });
 });
+
+describe('Country Packs - New Zealand (NZ)', () => {
+  const packsDir = path.resolve(__dirname, '../../packs');
+
+  test('loadCountryPack loads valid New Zealand regulatory rules from packs/nz/rules.json', () => {
+    const rules = loadCountryPack('nz', packsDir);
+    expect(rules.length).toBeGreaterThanOrEqual(4);
+
+    rules.forEach((rule) => {
+      expect(rule).toHaveProperty('id');
+      expect(rule).toHaveProperty('name');
+      expect(rule.jurisdiction).toBe('NZ');
+      expect(rule).toHaveProperty('standard');
+      expect(rule).toHaveProperty('what_it_decides');
+      expect(rule).toHaveProperty('values');
+      expect(rule).toHaveProperty('source_url');
+      expect(rule).toHaveProperty('checked_on');
+      expect(rule.source_url).toMatch(/^https:\/\/([^/]+\.)?(govt\.nz|parliament\.nz|privacy\.org\.nz)/);
+    });
+  });
+
+  test('evaluateCompliancePolicy enforces Privacy Act 2020 IPP 5 personal data encryption', () => {
+    // Unencrypted PII -> rejected
+    const unencrypted = evaluateCompliancePolicy('store_pii', { encrypted: false, userId: 'usr-nz-001' }, 'nz', { packsDir });
+    expect(unencrypted.approved).toBe(false);
+    expect(unencrypted.ruleId).toBe('NZ-PRIVACY-IPP5-ENC');
+    expect(unencrypted.source_url).toContain('legislation.govt.nz');
+
+    // Encrypted PII -> approved
+    const encrypted = evaluateCompliancePolicy('store_pii', { encrypted: true, userId: 'usr-nz-001' }, 'nz', { packsDir });
+    expect(encrypted.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces IRD GST invoicing threshold (NZD 200.00)', () => {
+    // Under NZD 200 without buyer name -> approved
+    const under = evaluateCompliancePolicy('issue_invoice', { amountNZD: 185.00 }, 'nz', { packsDir });
+    expect(under.approved).toBe(true);
+
+    // Over NZD 200 without buyer name -> rejected
+    const overNoBuyer = evaluateCompliancePolicy('issue_invoice', { amountNZD: 250.00, buyerName: '' }, 'nz', { packsDir });
+    expect(overNoBuyer.approved).toBe(false);
+    expect(overNoBuyer.ruleId).toBe('NZ-IRD-GST-INV200');
+    expect(overNoBuyer.reason).toContain('NZD 200.00');
+    expect(overNoBuyer.source_url).toContain('ird.govt.nz');
+
+    // Over NZD 200 with buyer name -> approved
+    const overWithBuyer = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountNZD: 1250.00, buyerName: 'Aotearoa Enterprise Systems Limited' },
+      'nz',
+      { packsDir }
+    );
+    expect(overWithBuyer.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces NZISM Chapter 17 cryptographic floors (600k PBKDF2 iterations)', () => {
+    // Below 600,000 PBKDF2 iterations -> rejected
+    const weakIterations = evaluateCompliancePolicy(
+      'cryptographic_vault_key_derivation',
+      { iterations: 100000 },
+      'nz',
+      { packsDir }
+    );
+    expect(weakIterations.approved).toBe(false);
+    expect(weakIterations.ruleId).toBe('NZ-NZISM-CRYPTO-PBKDF2');
+    expect(weakIterations.reason).toContain('600,000 PBKDF2 iterations');
+    expect(weakIterations.source_url).toContain('ncsc.govt.nz');
+
+    // 600,000 iterations or above -> approved
+    const validIterations = evaluateCompliancePolicy(
+      'cryptographic_vault_key_derivation',
+      { iterations: 600000 },
+      'nz',
+      { packsDir }
+    );
+    expect(validIterations.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces Privacy Act 2020 Part 6 notifiable breach notification', () => {
+    // Serious harm without Privacy Commissioner notification -> rejected
+    const unnotified = evaluateCompliancePolicy(
+      'report_privacy_breach',
+      { causesSeriousHarm: true, commissionerNotified: false },
+      'nz',
+      { packsDir }
+    );
+    expect(unnotified.approved).toBe(false);
+    expect(unnotified.ruleId).toBe('NZ-PRIVACY-BREACH-114');
+    expect(unnotified.source_url).toContain('privacy.org.nz');
+
+    // Serious harm with Privacy Commissioner notification -> approved
+    const notified = evaluateCompliancePolicy(
+      'report_privacy_breach',
+      { causesSeriousHarm: true, commissionerNotified: true },
+      'nz',
+      { packsDir }
+    );
+    expect(notified.approved).toBe(true);
+
+    // Minor non-serious breach -> approved
+    const minor = evaluateCompliancePolicy(
+      'report_privacy_breach',
+      { causesSeriousHarm: false, commissionerNotified: false },
+      'nz',
+      { packsDir }
+    );
+    expect(minor.approved).toBe(true);
+  });
+});

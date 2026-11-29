@@ -1,0 +1,63 @@
+[
+  {
+    "id": "NZ-PRIVACY-IPP5-ENC",
+    "name": "Privacy Act 2020 IPP 5 - Security and Storage of Personal Information",
+    "jurisdiction": "NZ",
+    "standard": "Privacy Act 2020 Section 22 IPP 5",
+    "what_it_decides": "Requires agencies holding personal information to ensure information is protected by reasonable security safeguards against loss, unauthorised access, use, modification, or disclosure, including cryptographic encryption at rest and in transit.",
+    "values": {
+      "requires_encryption_at_rest": true,
+      "requires_encryption_in_transit": true,
+      "minimum_aes_bits": 256,
+      "minimum_tls_version": "1.3"
+    },
+    "source_url": "https://www.legislation.govt.nz/act/public/2020/0031/latest/LMS23223.html",
+    "checked_on": "2026-11-29"
+  },
+  {
+    "id": "NZ-IRD-GST-INV200",
+    "name": "Inland Revenue Department (IRD) - Taxable Supply Information Threshold (NZD 200)",
+    "jurisdiction": "NZ",
+    "standard": "Goods and Services Tax Act 1985 Section 24BA / IRD Taxable Supply Information Requirements",
+    "what_it_decides": "Mandates taxable supply information requirements: supplies exceeding NZD 200 (including GST) require recipient legal name and contact details for valid GST input tax deductions; supplies exceeding NZD 1,000 require complete recipient address and tax breakdown.",
+    "values": {
+      "threshold_amount": 200.0,
+      "high_threshold_amount": 1000.0,
+      "requires_buyer_name": true,
+      "currency": "NZD"
+    },
+    "source_url": "https://www.ird.govt.nz/gst/tax-invoices-for-gst",
+    "checked_on": "2026-11-29"
+  },
+  {
+    "id": "NZ-NZISM-CRYPTO-PBKDF2",
+    "name": "New Zealand Information Security Manual (NZISM) - Cryptographic Key Derivation Floors",
+    "jurisdiction": "NZ",
+    "standard": "NZISM v3.7 Section 17.1 (Cryptographic Algorithms and Key Management)",
+    "what_it_decides": "Mandates government and critical information infrastructure cryptographic floors: PBKDF2 iterations must meet or exceed 600,000 for symmetric key derivation, with AES-GCM for authenticated encryption.",
+    "values": {
+      "minimum_pbkdf2_iterations": 600000,
+      "allowed_ciphers": [
+        "AES-256-GCM",
+        "ChaCha20-Poly1305"
+      ],
+      "minimum_tls_version": "1.3"
+    },
+    "source_url": "https://www.ncsc.govt.nz/information-security-manual/17-cryptography/",
+    "checked_on": "2026-11-29"
+  },
+  {
+    "id": "NZ-PRIVACY-BREACH-114",
+    "name": "Privacy Act 2020 Part 6 Section 114 - Mandatory Notifiable Privacy Breach Reporting",
+    "jurisdiction": "NZ",
+    "standard": "Privacy Act 2020 Section 114 (Notification of notifiable privacy breach to Commissioner)",
+    "what_it_decides": "Requires an agency to notify the Privacy Commissioner and affected individuals as soon as practicable after becoming aware that a notifiable privacy breach causing serious harm has occurred.",
+    "values": {
+      "mandatory_commissioner_notification": true,
+      "serious_harm_threshold": true,
+      "notification_timeframe": "as soon as practicable"
+    },
+    "source_url": "https://privacy.org.nz/privacy-act-2020/notify-us/",
+    "checked_on": "2026-11-29"
+  }
+]
