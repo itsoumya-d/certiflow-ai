@@ -1,0 +1,32 @@
+{
+  "jurisdiction": "GB",
+  "country_name": "United Kingdom",
+  "generated_at": "2026-11-30T12:00:00Z",
+  "disclaimer": "Not legal or tax advice - check the official source.",
+  "sources": [
+    {
+      "rule_id": "GB-DPA-SEC40-ENC",
+      "authority": "UK Legislation / The National Archives (legislation.gov.uk)",
+      "url": "https://www.legislation.gov.uk/ukpga/2018/12/contents/enacted",
+      "accessed_on": "2026-11-30"
+    },
+    {
+      "rule_id": "GB-HMRC-VAT-INV250",
+      "authority": "HM Revenue & Customs (HMRC) / GOV.UK",
+      "url": "https://www.gov.uk/guidance/vat-guide-notice-700",
+      "accessed_on": "2026-11-30"
+    },
+    {
+      "rule_id": "GB-NCSC-MFA-ACCESS",
+      "authority": "National Cyber Security Centre (NCSC) UK",
+      "url": "https://www.ncsc.gov.uk/collection/mfa-for-your-corporate-online-services",
+      "accessed_on": "2026-11-30"
+    },
+    {
+      "rule_id": "GB-ICO-BREACH-72H",
+      "authority": "Information Commissioner's Office (ICO)",
+      "url": "https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/",
+      "accessed_on": "2026-11-30"
+    }
+  ]
+}
