@@ -1,0 +1,46 @@
+name: Daily Source Watch
+
+on:
+  schedule:
+    - cron: '0 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run daily source watch
+        run: python3 scripts/watch.py
+
+      - name: Check for source changes
+        id: git_diff
+        run: |
+          if [ -n "$(git status --porcelain watch/)" ]; then
+            echo "changed=true" >> $GITHUB_OUTPUT
+          else
+            echo "changed=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit and create issue on change
+        if: steps.git_diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add watch/
+          git commit -m "chore(watch): record official compliance source updates"
+          git push
+          gh issue create --title "Source changed: Official compliance source update detected" --body "The daily source watch detected modifications in official regulatory references. Review the diff recorded in watch/ for human verification before updating rules."

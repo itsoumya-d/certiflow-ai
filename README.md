@@ -231,3 +231,13 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 
 > **Disclaimer**: Not legal or tax advice - check the official source.
 
+---
+
+## How it stays current
+
+- **What is watched**: Official government, tax, and privacy regulations locked in `sources.lock.json` across active jurisdictions (Office of the Privacy Commissioner of Canada, Canada Revenue Agency, Canadian Centre for Cyber Security, Treasury Board of Canada Secretariat).
+- **When it runs**: A scheduled GitHub Actions workflow (`.github/workflows/watch.yml`) executes daily at `06:00 UTC` via `scripts/watch.py` without external dependencies.
+- **Human approval required**: Automated scripts never mutate compliance rules directly. When upstream content drift or hash divergence is detected, the run records unified diffs to `watch/<jurisdiction>/<YYYY-MM-DD>.json`, updates `watch/latest.json`, and opens an actionable GitHub Issue for an engineer to review and approve rule adjustments. If an upstream host is unreachable, the run captures the error gracefully and exits 0 to prevent spurious CI failures.
+- **Runtime freshness checks**: At startup or evaluation time, `lib/source-freshness.ts` verifies that production configurations do not lag unreviewed upstream changes beyond configurable age thresholds.
+
+
