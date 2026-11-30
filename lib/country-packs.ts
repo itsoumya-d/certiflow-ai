@@ -36,6 +36,10 @@ const OFFICIAL_DOMAIN_PATTERNS: Record<string, { pattern: RegExp; description: s
     pattern: /(^|\.)(govt\.nz|parliament\.nz|privacy\.org\.nz|ncsc\.govt\.nz|ird\.govt\.nz)$/i,
     description: 'an official New Zealand government, parliament, or statutory regulatory domain (*.govt.nz, *.privacy.org.nz, *.ncsc.govt.nz, *.ird.govt.nz)',
   },
+  gb: {
+    pattern: /(^|\.)(gov\.uk|legislation\.gov\.uk|ico\.org\.uk|ncsc\.gov\.uk)$/i,
+    description: 'an official United Kingdom government, legislation, ICO, or NCSC domain (*.gov.uk, *.legislation.gov.uk, *.ico.org.uk, *.ncsc.gov.uk)',
+  },
 };
 
 export function loadCountryPack(country: string = 'ca', customBaseDir?: string): CountryRule[] {
@@ -375,6 +379,71 @@ export function evaluateCompliancePolicy(
             ruleId: breachRule.id,
             reason: 'Privacy Act 2020 Section 114 mandates reporting notifiable privacy breaches causing serious harm to the Privacy Commissioner as soon as practicable.',
             source_url: breachRule.source_url,
+          };
+        }
+      }
+    }
+  }
+
+  if (norm === 'gb') {
+    if (action === 'store_pii') {
+      const dpaRule = rules.find((r) => r.id === 'GB-DPA-SEC40-ENC');
+      if (dpaRule) {
+        if (!payload.encrypted) {
+          return {
+            approved: false,
+            ruleId: dpaRule.id,
+            reason: 'Data Protection Act 2018 Section 40 / UK GDPR Article 32 mandates appropriate technical measures including encryption of personal data at rest and in transit.',
+            source_url: dpaRule.source_url,
+          };
+        }
+      }
+    }
+
+    if (action === 'issue_invoice') {
+      const hmrcRule = rules.find((r) => r.id === 'GB-HMRC-VAT-INV250');
+      if (hmrcRule) {
+        const amount = typeof payload.amountGBP === 'number' ? payload.amountGBP : 0;
+        const threshold = typeof hmrcRule.values.threshold_amount === 'number' ? hmrcRule.values.threshold_amount : 250.0;
+        const buyerName = typeof payload.buyerName === 'string' ? payload.buyerName.trim() : '';
+        if (amount >= threshold) {
+          if (!buyerName) {
+            return {
+              approved: false,
+              ruleId: hmrcRule.id,
+              reason: `HMRC VAT Notice 700 Section 16 mandates full tax invoices with recipient legal name for supplies equal to or exceeding £${threshold.toFixed(2)}.`,
+              source_url: hmrcRule.source_url,
+            };
+          }
+        }
+      }
+    }
+
+    if (action === 'privileged_admin_session') {
+      const ncscRule = rules.find((r) => r.id === 'GB-NCSC-MFA-ACCESS');
+      if (ncscRule) {
+        if (!payload.mfaVerified) {
+          return {
+            approved: false,
+            ruleId: ncscRule.id,
+            reason: 'NCSC Cloud Security Guidance mandates multi-factor authentication (MFA) for administrative and privileged access.',
+            source_url: ncscRule.source_url,
+          };
+        }
+      }
+    }
+
+    if (action === 'report_privacy_breach') {
+      const icoRule = rules.find((r) => r.id === 'GB-ICO-BREACH-72H');
+      if (icoRule) {
+        const hours = typeof payload.hoursElapsed === 'number' ? payload.hoursElapsed : 0;
+        const maxHours = typeof icoRule.values.max_notification_hours === 'number' ? icoRule.values.max_notification_hours : 72;
+        if (hours > maxHours) {
+          return {
+            approved: false,
+            ruleId: icoRule.id,
+            reason: `UK GDPR Article 33 mandates reporting personal data breaches to the Information Commissioner's Office (ICO) without undue delay and not later than ${maxHours} hours after becoming aware.`,
+            source_url: icoRule.source_url,
           };
         }
       }

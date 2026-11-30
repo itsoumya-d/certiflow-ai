@@ -416,3 +416,123 @@ describe('Country Packs - New Zealand (NZ)', () => {
     expect(minor.approved).toBe(true);
   });
 });
+
+describe('Country Packs - United Kingdom (GB)', () => {
+  const packsDir = path.resolve(__dirname, '../../packs');
+
+  test('loadCountryPack loads valid UK regulatory rules from packs/gb/rules.json', () => {
+    const rules = loadCountryPack('gb', packsDir);
+    expect(rules.length).toBeGreaterThanOrEqual(4);
+
+    rules.forEach((rule) => {
+      expect(rule).toHaveProperty('id');
+      expect(rule).toHaveProperty('name');
+      expect(rule.jurisdiction).toBe('GB');
+      expect(rule).toHaveProperty('standard');
+      expect(rule).toHaveProperty('what_it_decides');
+      expect(rule).toHaveProperty('values');
+      expect(rule).toHaveProperty('source_url');
+      expect(rule).toHaveProperty('checked_on');
+      expect(rule.source_url).toMatch(/^https:\/\/(?:[^/]+\.)?(gov\.uk|legislation\.gov\.uk|ico\.org\.uk|ncsc\.gov\.uk)/);
+    });
+  });
+
+  test('evaluateCompliancePolicy enforces HMRC VAT simplified invoice threshold (£250)', () => {
+    // Under £250 without buyer name -> approved
+    const resUnder = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountGBP: 249.99 },
+      'gb',
+      { packsDir }
+    );
+    expect(resUnder.approved).toBe(true);
+
+    // £250 or over without buyer name -> rejected
+    const resOverNoBuyer = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountGBP: 250.00, buyerName: '' },
+      'gb',
+      { packsDir }
+    );
+    expect(resOverNoBuyer.approved).toBe(false);
+    expect(resOverNoBuyer.ruleId).toBe('GB-HMRC-VAT-INV250');
+    expect(resOverNoBuyer.reason).toContain('£250.00');
+    expect(resOverNoBuyer.source_url).toContain('gov.uk');
+
+    // £250 or over with buyer name -> approved
+    const resOverWithBuyer = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountGBP: 1500.00, buyerName: 'Crown Commercial Services Tech Ltd' },
+      'gb',
+      { packsDir }
+    );
+    expect(resOverWithBuyer.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces Data Protection Act 2018 Section 40 / UK GDPR encryption', () => {
+    // Unencrypted PII -> rejected
+    const unencrypted = evaluateCompliancePolicy(
+      'store_pii',
+      { encrypted: false, userId: 'usr-uk-001' },
+      'gb',
+      { packsDir }
+    );
+    expect(unencrypted.approved).toBe(false);
+    expect(unencrypted.ruleId).toBe('GB-DPA-SEC40-ENC');
+    expect(unencrypted.source_url).toContain('legislation.gov.uk');
+
+    // Encrypted PII -> approved
+    const encrypted = evaluateCompliancePolicy(
+      'store_pii',
+      { encrypted: true, userId: 'usr-uk-001' },
+      'gb',
+      { packsDir }
+    );
+    expect(encrypted.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces NCSC privileged access MFA', () => {
+    // Unverified admin session -> rejected
+    const unverified = evaluateCompliancePolicy(
+      'privileged_admin_session',
+      { mfaVerified: false },
+      'gb',
+      { packsDir }
+    );
+    expect(unverified.approved).toBe(false);
+    expect(unverified.ruleId).toBe('GB-NCSC-MFA-ACCESS');
+    expect(unverified.source_url).toContain('ncsc.gov.uk');
+
+    // Verified admin session -> approved
+    const verified = evaluateCompliancePolicy(
+      'privileged_admin_session',
+      { mfaVerified: true },
+      'gb',
+      { packsDir }
+    );
+    expect(verified.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces ICO 72-hour personal data breach notification', () => {
+    // Over 72 hours without exception -> rejected
+    const overdue = evaluateCompliancePolicy(
+      'report_privacy_breach',
+      { hoursElapsed: 73 },
+      'gb',
+      { packsDir }
+    );
+    expect(overdue.approved).toBe(false);
+    expect(overdue.ruleId).toBe('GB-ICO-BREACH-72H');
+    expect(overdue.reason).toContain('72 hours');
+    expect(overdue.source_url).toContain('ico.org.uk');
+
+    // Within 72 hours -> approved
+    const timely = evaluateCompliancePolicy(
+      'report_privacy_breach',
+      { hoursElapsed: 48 },
+      'gb',
+      { packsDir }
+    );
+    expect(timely.approved).toBe(true);
+  });
+});

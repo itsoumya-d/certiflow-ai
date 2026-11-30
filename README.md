@@ -200,6 +200,7 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 | `IN` | India | DPDP Act 2023 Sec 8 & 9, CERT-In Directions 2022, RBI IT Gov 2023 | 2026-11-27 | Active |
 | `AE` | United Arab Emirates | UAE PDPL Art 13, FTA VAT Art 59, NESA IAS M1.2, CBUAE CPR 2020 | 2026-11-29 | Active |
 | `NZ` | New Zealand | Privacy Act 2020 IPP 5 & s 114, NZISM v3.7 Ch 17, IRD GST s 24BA | 2026-11-29 | Active |
+| `GB` | United Kingdom | Data Protection Act 2018 / UK GDPR Art 32 & 33, HMRC VAT Notice 700 s 16.6, NCSC MFA | 2026-11-30 | Active |
 
 ### New Zealand (NZ) Regulatory Rules
 
@@ -228,6 +229,13 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 - **AE-FTA-VAT-INV10K**: Cabinet Decision No. 52 of 2017 on the Executive Regulation of Federal Decree-Law No. 8 of 2017 on VAT, Article 59. Mandates full tax invoice specifying recipient legal name and TRN for supplies >= AED 10,000. Source: [Federal Tax Authority (FTA)](https://tax.gov.ae/en/taxes/vat/vat.topics/tax.invoices.aspx).
 - **AE-NESA-IAS-MFA**: National Electronic Security Authority (NESA) UAE Information Assurance Standards Section M1.2. Mandates multi-factor authentication (MFA) for administrative and privileged access sessions. Source: [UAE Cyber Security Council / TDRA](https://tdra.gov.ae/en/about/laws-and-regulations/cybersecurity).
 - **AE-CBUAE-CPR-AUDIT**: Central Bank of the UAE Consumer Protection Regulation (Circular No. 8/2020) Article 7 & Standards. Requires human oversight for high-risk automated decisions and mandatory 5-year (1825-day) log retention. Source: [Central Bank of the UAE (CBUAE)](https://centralbank.ae/en/regulations/consumer-protection).
+
+### United Kingdom (GB) Regulatory Rules
+
+- **GB-DPA-SEC40-ENC**: Data Protection Act 2018 Section 40 / UK GDPR Article 32 - Security of Processing. Mandates appropriate technical and organisational measures, including cryptographic encryption of personal data at rest and in transit, to ensure security appropriate to the risk. Source: [The National Archives / UK Legislation](https://www.legislation.govt.uk/ukpga/2018/12/contents/enacted).
+- **GB-HMRC-VAT-INV250**: HM Revenue & Customs (HMRC) - Simplified VAT Invoice Ceiling and Full Invoice Threshold (£250). Enforces that supplies equal to or exceeding £250 require a full VAT invoice specifying recipient legal name, address, and VAT registration breakdown (Notice 700 Section 16.6). Source: [HM Revenue & Customs / GOV.UK](https://www.gov.uk/guidance/vat-guide-notice-700).
+- **GB-NCSC-MFA-ACCESS**: National Cyber Security Centre (NCSC) - Multi-Factor Authentication for Corporate Online Services. Mandates multi-factor authentication (MFA) verification for all administrative sessions and privileged cloud environment access. Source: [National Cyber Security Centre (NCSC)](https://www.ncsc.gov.uk/collection/mfa-for-your-corporate-online-services).
+- **GB-ICO-BREACH-72H**: Information Commissioner's Office (ICO) - Mandatory 72-Hour Personal Data Breach Notification. Requires controllers to notify the ICO of a personal data breach without undue delay and not later than 72 hours after becoming aware of it (UK GDPR Article 33). Source: [Information Commissioner's Office (ICO)](https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/).
 
 > **Disclaimer**: Not legal or tax advice - check the official source.
 
