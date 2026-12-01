@@ -241,6 +241,57 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 
 ---
 
+## Verify-and-Repair Loop
+
+CertiFlow AI includes an automated verification and repair engine that grades evidence records against a declarative rubric (`packs/rubric.json`), mechanically repairs formatting, missing defaults, and schema discrepancies up to 3 rounds, and records every pass in an auditable JSONL ledger. Non-mechanical policy exceptions are flagged and escalated for human compliance officer review.
+
+### Rubric Table
+
+| Check ID | Check Name | Description | Weight | Mechanical |
+|---|---|---|---|---|
+| `valid_id` | Record Identifier | Record has a non-empty string identifier | 15 | No (requires valid ID) |
+| `valid_timestamp` | ISO 8601 Timestamp | `uploadedAt` is formatted as a valid ISO 8601 UTC timestamp | 20 | Yes (normalizes epoch/date format) |
+| `canonical_framework` | Standard Compliance Framework | Matches recognized framework (`SOC 2`, `ISO 27001`, `HIPAA`, `GDPR`, `NIST CSF`) | 15 | Yes (canonicalizes aliases like `soc2`) |
+| `control_identifier` | Control Reference | Control ID is defined, trimmed, and not unassigned | 15 | Yes (trims whitespace, assigns fallback) |
+| `normalized_evidence_type` | Normalized Evidence Type | One of `document`, `log`, `screenshot`, `configuration`, `api_response` | 15 | Yes (maps synonyms like `pdf_doc` -> `document`) |
+| `actor_identity` | Auditable Actor | `uploadedBy` contains an auditable email, system name, or agent ID | 10 | Yes (replaces empty/unknown with service agent) |
+| `human_signoff_integrity` | Human Signoff Integrity | Exceptions carry manual reviewer approval note | 10 | No (human approval required) |
+
+*Passing Threshold: &gt;= 85 points with zero unresolved non-mechanical defects.*
+
+### Before and After Example
+
+#### Before Repair (Score: 35 / 100 &mdash; Failed)
+```json
+{
+  "id": "ev-raw-001",
+  "controlId": "  Unassigned  ",
+  "framework": "soc2",
+  "type": "pdf_policy",
+  "uploadedAt": 1733036400000,
+  "uploadedBy": "unknown"
+}
+```
+
+#### After Repair (Round 1 &mdash; Score: 100 / 100 &mdash; Passed)
+```json
+{
+  "id": "ev-raw-001",
+  "controlId": "CC6.1",
+  "framework": "SOC 2",
+  "type": "document",
+  "uploadedAt": "2026-12-01T06:00:00.000Z",
+  "uploadedBy": "service:certiflow-agent"
+}
+```
+
+#### Ledger Record (`results/repair-ledger.jsonl`)
+```json
+{"round":1,"timestamp":"2026-12-01T06:00:00.000Z","scoreBefore":35,"scoreAfter":100,"repairedFields":["uploadedAt","framework","controlId","type","uploadedBy"],"unrepairableIssues":[]}
+```
+
+---
+
 ## How it stays current
 
 - **What is watched**: Official government, tax, and privacy regulations locked in `sources.lock.json` across active jurisdictions (Office of the Privacy Commissioner of Canada, Canada Revenue Agency, Canadian Centre for Cyber Security, Treasury Board of Canada Secretariat).
