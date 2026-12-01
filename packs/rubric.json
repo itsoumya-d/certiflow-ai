@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CertiFlow AI Evidence Rubric",
+  "description": "Grading rubric and automated verification rules for compliance evidence records",
+  "version": "1.0.0",
+  "threshold": 85,
+  "checks": [
+    {
+      "id": "valid_id",
+      "name": "Record Identifier",
+      "description": "Evidence record has a non-empty string identifier",
+      "weight": 15,
+      "mechanical": false
+    },
+    {
+      "id": "valid_timestamp",
+      "name": "ISO 8601 Timestamp",
+      "description": "uploadedAt is formatted as a valid ISO 8601 UTC timestamp",
+      "weight": 20,
+      "mechanical": true
+    },
+    {
+      "id": "canonical_framework",
+      "name": "Standard Compliance Framework",
+      "description": "Framework matches recognized standard (SOC 2, ISO 27001, HIPAA, GDPR, NIST CSF)",
+      "weight": 15,
+      "mechanical": true
+    },
+    {
+      "id": "control_identifier",
+      "name": "Control Reference",
+      "description": "Control ID is defined, trimmed, and not unassigned",
+      "weight": 15,
+      "mechanical": true
+    },
+    {
+      "id": "normalized_evidence_type",
+      "name": "Normalized Evidence Type",
+      "description": "Evidence type is one of document, log, screenshot, configuration, api_response",
+      "weight": 15,
+      "mechanical": true
+    },
+    {
+      "id": "actor_identity",
+      "name": "Auditable Actor",
+      "description": "uploadedBy contains an auditable email, system service name, or agent ID",
+      "weight": 10,
+      "mechanical": true
+    },
+    {
+      "id": "human_signoff_integrity",
+      "name": "Human Signoff Integrity",
+      "description": "Exceptions or high-risk findings carry manual reviewer approval note",
+      "weight": 10,
+      "mechanical": false
+    }
+  ]
+}
