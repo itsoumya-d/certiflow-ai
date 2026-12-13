@@ -299,4 +299,17 @@ CertiFlow AI includes an automated verification and repair engine that grades ev
 - **Human approval required**: Automated scripts never mutate compliance rules directly. When upstream content drift or hash divergence is detected, the run records unified diffs to `watch/<jurisdiction>/<YYYY-MM-DD>.json`, updates `watch/latest.json`, and opens an actionable GitHub Issue for an engineer to review and approve rule adjustments. If an upstream host is unreachable, the run captures the error gracefully and exits 0 to prevent spurious CI failures.
 - **Runtime freshness checks**: At startup or evaluation time, `lib/source-freshness.ts` verifies that production configurations do not lag unreviewed upstream changes beyond configurable age thresholds.
 
+---
+
+## Use it from an agent
+
+Install `skills/certiflow-ai` into your coding agent in three lines:
+```bash
+mkdir -p ~/.claude/skills ~/.codex/skills .cursor/skills
+cp -r skills/certiflow-ai ~/.claude/skills/certiflow-ai
+cp -r skills/certiflow-ai ~/.codex/skills/certiflow-ai   # or .cursor/skills/certiflow-ai for Cursor
+```
+First prompt to give: `"Use the certiflow-ai skill to verify compliance packs, run the Merkle evidence example, and check source drift in dry-run without editing files until I approve."`
+
+
 
