@@ -317,5 +317,9 @@ cp -r skills/certiflow-ai ~/.codex/skills/certiflow-ai   # or .cursor/skills/cer
 ```
 First prompt to give: `"Use the certiflow-ai skill to verify compliance packs, run the Merkle evidence example, and check source drift in dry-run without editing files until I approve."`
 
+---
 
+## Integration with Document Control API (`document-control-api`)
 
+`document-control-api` exports approved, citation-backed document evidence packets and calls `certiflow-ai`'s public `packs/<country>/rules.json` packs and `POST /api/verify` endpoint to verify statutory controls without duplicating compliance logic.
+Run the fixture integration workflow and 12-case eval from `document-control-api`: `npx tsx integrations/certiflow-ai/example.ts`.
