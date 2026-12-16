@@ -1,0 +1,13 @@
+{
+  "jurisdiction": "CA",
+  "date": "2026-12-16",
+  "changes": [
+    {
+      "rule_id": "CA-CCCS-MFA-002",
+      "url": "https://www.cyber.gc.ca/en/guidance/it-security-risk-management-lifecycle-approach-itsg-33",
+      "old_hash": "86af262144ee3771279083123b76316e98638d70f4d4b866fdae0ee899a1c0d4",
+      "new_hash": "20427147f1e0b4fad19740cbd8a5ac5ae553ff72ea26c31a310af2fab97a704c",
+      "diff": "--- previous\n+++ current\n@@ -1 +1 @@\n-IT security risk management: A lifecycle approach (ITSG-33) - Canadian Centre for Cyber Security Skip to main content Skip to \"About government\" Language selection Fran\u00e7ais fr Government of Canada / Gouvernement du Canada Search Search Search Menu Main Menu Jobs and the workplace Immigration and citizenship Travel and tourism Business and industry Benefits Health Taxes Environment and natural resources National security and defence Culture, history and sport Policing, justice and emergencies Transport and infrastructure Canada and the world Money and finances Science and innovation Manage life events Canada.ca Canadian Centre for Cyber Security Cyber security guidance Note to readers This publication does not currently meet the Government of Canada's Web Standards. The information remains valid. Note to readers This publication does not currently meet the Government of Canada's Web Standards. The information remains valid. \u00d7 Close overlay IT security risk management: A lifecycle approa\n+Canadian Centre for Cyber Security Skip to main content Skip to \"About government\" Language selection Fran\u00e7ais fr Government of Canada / Gouvernement du Canada Search Search Search Menu Main Menu Jobs and the workplace Immigration and citizenship Travel and tourism Business and industry Benefits Health Taxes Environment and natural resources National security and defence Culture, history and sport Policing, justice and emergencies Transport and infrastructure Canada and the world Money and finances Science and innovation Manage life events Canada.ca Canadian Centre for Cyber Security Date modified: About this site Government of Canada All contacts Departments and agencies About government Themes and topics Jobs Immigration and citizenship Travel and tourism Business Benefits Health Taxes Environment and natural resources National security and defence Culture, history and sport Policing, justice and emergencies Transport and infrastructure Canada and the world Money and finance Science and innovation Indigenous Peoples Veterans and military Youth Manage life events Government of Canada Corporate Social media Mobile applications About Canada.ca Terms and conditions Privacy"
+    }
+  ]
+}
