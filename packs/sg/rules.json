@@ -1,0 +1,56 @@
+[
+  {
+    "id": "SG-PDPA-PROT-024",
+    "name": "PDPA Protection Obligation - Reasonable Security Arrangements for Personal Data",
+    "jurisdiction": "SG",
+    "standard": "Personal Data Protection Act 2012 Protection Obligation",
+    "what_it_decides": "Requires organisations to make reasonable security arrangements to protect personal data in their possession or control against unauthorised access, collection, use, disclosure, or similar risks.",
+    "values": {
+      "requires_encryption": true
+    },
+    "source_url": "https://www.pdpc.gov.sg/data-protection-obligations",
+    "checked_on": "2026-12-16"
+  },
+  {
+    "id": "SG-PDPA-DBN-026D",
+    "name": "PDPA Data Breach Notification Obligation - 3 Calendar Day Notification & Significant Scale Trigger",
+    "jurisdiction": "SG",
+    "standard": "Personal Data Protection (Notification of Data Breaches) Regulations 2021",
+    "what_it_decides": "Mandates notifying PDPC no later than 3 calendar days (72 hours) after determining a breach is notifiable when it causes significant harm or affects 500 or more individuals.",
+    "values": {
+      "max_notification_days": 3,
+      "max_notification_hours": 72,
+      "significant_scale_individuals": 500
+    },
+    "source_url": "https://www.pdpc.gov.sg/organisations/e-services/report-your-organisations-data-breach",
+    "checked_on": "2026-12-16"
+  },
+  {
+    "id": "SG-IRAS-GST-1000",
+    "name": "IRAS GST Invoicing Threshold - Full vs Simplified Tax Invoice (SGD 1,000)",
+    "jurisdiction": "SG",
+    "standard": "IRAS Goods and Services Tax (9% GST) Invoicing Rules",
+    "what_it_decides": "Permits simplified tax invoices only when total supply (including 9% GST) does not exceed SGD 1,000; supplies exceeding SGD 1,000 require a full tax invoice showing customer identifying details, issued within 30 days and retained for 5 years.",
+    "values": {
+      "simplified_invoice_ceiling_sgd": 1000.0,
+      "gst_rate_percent": 9,
+      "issue_deadline_days": 30,
+      "retention_years": 5,
+      "currency": "SGD"
+    },
+    "source_url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers",
+    "checked_on": "2026-12-16"
+  },
+  {
+    "id": "SG-PDPA-TRANS-026",
+    "name": "PDPA Transfer Limitation Obligation - Cross-Border Standard of Protection",
+    "jurisdiction": "SG",
+    "standard": "Personal Data Protection Act 2012 Transfer Limitation Obligation",
+    "what_it_decides": "Restricts transferring personal data outside Singapore unless prescribed requirements ensure the recipient provides a standard of protection comparable to the PDPA.",
+    "values": {
+      "requires_comparable_protection": true
+    },
+    "source_url": "https://www.pdpc.gov.sg/data-protection-obligations",
+    "checked_on": "2026-12-16"
+  }
+]

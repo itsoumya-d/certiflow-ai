@@ -1,0 +1,32 @@
+{
+  "jurisdiction": "SG",
+  "country_name": "Singapore",
+  "generated_at": "2026-12-16T00:30:00Z",
+  "disclaimer": "Not legal or tax advice - check the official source.",
+  "sources": [
+    {
+      "rule_id": "SG-PDPA-PROT-024",
+      "authority": "Personal Data Protection Commission (PDPC) Singapore",
+      "url": "https://www.pdpc.gov.sg/data-protection-obligations",
+      "accessed_on": "2026-12-16"
+    },
+    {
+      "rule_id": "SG-PDPA-DBN-026D",
+      "authority": "Personal Data Protection Commission (PDPC) Singapore",
+      "url": "https://www.pdpc.gov.sg/organisations/e-services/report-your-organisations-data-breach",
+      "accessed_on": "2026-12-16"
+    },
+    {
+      "rule_id": "SG-IRAS-GST-1000",
+      "authority": "Inland Revenue Authority of Singapore (IRAS)",
+      "url": "https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers",
+      "accessed_on": "2026-12-16"
+    },
+    {
+      "rule_id": "SG-PDPA-TRANS-026",
+      "authority": "Personal Data Protection Commission (PDPC) Singapore",
+      "url": "https://www.pdpc.gov.sg/data-protection-obligations",
+      "accessed_on": "2026-12-16"
+    }
+  ]
+}
