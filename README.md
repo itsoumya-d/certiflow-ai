@@ -207,6 +207,7 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 | `AE` | United Arab Emirates | UAE PDPL Art 13, FTA VAT Art 59, NESA IAS M1.2, CBUAE CPR 2020 | 2026-11-29 | Active |
 | `NZ` | New Zealand | Privacy Act 2020 IPP 5 & s 114, NZISM v3.7 Ch 17, IRD GST s 24BA | 2026-11-29 | Active |
 | `GB` | United Kingdom | Data Protection Act 2018 / UK GDPR Art 32 & 33, HMRC VAT Notice 700 s 16.6, NCSC MFA | 2026-11-30 | Active |
+| `SG` | Singapore | PDPA Protection, Breach (3 days) & Transfer Obligations, IRAS GST SGD 1,000 | rules as of 2026-12-16 | Active |
 
 ### New Zealand (NZ) Regulatory Rules
 
@@ -242,6 +243,19 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 - **GB-HMRC-VAT-INV250**: HM Revenue & Customs (HMRC) - Simplified VAT Invoice Ceiling and Full Invoice Threshold (£250). Enforces that supplies equal to or exceeding £250 require a full VAT invoice specifying recipient legal name, address, and VAT registration breakdown (Notice 700 Section 16.6). Source: [HM Revenue & Customs / GOV.UK](https://www.gov.uk/guidance/vat-guide-notice-700).
 - **GB-NCSC-MFA-ACCESS**: National Cyber Security Centre (NCSC) - Multi-Factor Authentication for Corporate Online Services. Mandates multi-factor authentication (MFA) verification for all administrative sessions and privileged cloud environment access. Source: [National Cyber Security Centre (NCSC)](https://www.ncsc.gov.uk/collection/mfa-for-your-corporate-online-services).
 - **GB-ICO-BREACH-72H**: Information Commissioner's Office (ICO) - Mandatory 72-Hour Personal Data Breach Notification. Requires controllers to notify the ICO of a personal data breach without undue delay and not later than 72 hours after becoming aware of it (UK GDPR Article 33). Source: [Information Commissioner's Office (ICO)](https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/).
+
+### Singapore (SG) Regulatory Rules (`rules as of 2026-12-16`)
+
+Measured via `npx jest __tests__/lib/country-packs.test.ts` on 4 Singapore regulatory controls: **`0 / 4` Singapore controls checked before -> `4 / 4` Singapore controls checked after** (`5 / 5` SG tests passing).
+
+- **SG-PDPA-PROT-024**: PDPA Protection Obligation — requires reasonable security arrangements (encryption) for personal data. Source: [PDPC Singapore](https://www.pdpc.gov.sg/data-protection-obligations).
+- **SG-PDPA-DBN-026D**: PDPA Data Breach Notification Obligation — mandates PDPC notification within 3 calendar days (72 hours) for breaches causing significant harm or affecting 500+ individuals. Source: [PDPC Data Breach Notification](https://www.pdpc.gov.sg/organisations/e-services/report-your-organisations-data-breach).
+- **SG-IRAS-GST-1000**: IRAS GST Invoicing (9% GST) — simplified tax invoices allowed only up to SGD 1,000; full tax invoice with recipient details required above SGD 1,000. Source: [IRAS Invoicing Customers](https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers).
+- **SG-PDPA-TRANS-026**: PDPA Transfer Limitation Obligation — requires comparable data protection safeguards for cross-border transfers outside Singapore. Source: [PDPC Singapore](https://www.pdpc.gov.sg/data-protection-obligations).
+
+#### Not covered yet (SG)
+- Monetary Authority of Singapore (MAS) Technology Risk Management (TRM) Guidelines and Cyber Hygiene Notice (financial-sector specific controls not verified directly on MAS pages in this pack).
+- Cyber Security Agency (CSA) sector-specific Critical Information Infrastructure (CII) codes of practice and Cyber Essentials/Cyber Trust tier criteria.
 
 > **Disclaimer**: Not legal or tax advice - check the official source.
 

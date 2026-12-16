@@ -40,6 +40,10 @@ const OFFICIAL_DOMAIN_PATTERNS: Record<string, { pattern: RegExp; description: s
     pattern: /(^|\.)(gov\.uk|legislation\.gov\.uk|ico\.org\.uk|ncsc\.gov\.uk)$/i,
     description: 'an official United Kingdom government, legislation, ICO, or NCSC domain (*.gov.uk, *.legislation.gov.uk, *.ico.org.uk, *.ncsc.gov.uk)',
   },
+  sg: {
+    pattern: /(^|\.)(pdpc\.gov\.sg|iras\.gov\.sg|sso\.agc\.gov\.sg|gov\.sg)$/i,
+    description: 'an official Singapore government or statutory regulatory domain (*.pdpc.gov.sg, *.iras.gov.sg, *.sso.agc.gov.sg, *.gov.sg)',
+  },
 };
 
 export function loadCountryPack(country: string = 'ca', customBaseDir?: string): CountryRule[] {
@@ -447,6 +451,78 @@ export function evaluateCompliancePolicy(
           };
         }
       }
+    }
+  }
+
+  if (norm === 'sg') {
+    return evaluateSgPolicy(action, payload, rules);
+  }
+
+  return { approved: true };
+}
+
+function evaluateSgPolicy(
+  action: string,
+  payload: Record<string, unknown>,
+  rules: CountryRule[]
+): ComplianceEvaluationResult {
+  if (action === 'store_pii') {
+    const protRule = rules.find((r) => r.id === 'SG-PDPA-PROT-024');
+    if (protRule && !payload.encrypted) {
+      return {
+        approved: false,
+        ruleId: protRule.id,
+        reason: 'PDPA Protection Obligation requires reasonable security arrangements including encryption to protect personal data.',
+        source_url: protRule.source_url,
+      };
+    }
+  }
+
+  if (action === 'report_privacy_breach') {
+    const dbnRule = rules.find((r) => r.id === 'SG-PDPA-DBN-026D');
+    if (dbnRule) {
+      const affected = typeof payload.affectedIndividuals === 'number' ? payload.affectedIndividuals : 0;
+      const scaleFloor = typeof dbnRule.values.significant_scale_individuals === 'number' ? dbnRule.values.significant_scale_individuals : 500;
+      const hours = typeof payload.hoursElapsed === 'number' ? payload.hoursElapsed : 0;
+      const maxHours = typeof dbnRule.values.max_notification_hours === 'number' ? dbnRule.values.max_notification_hours : 72;
+      const isNotifiable = Boolean(payload.causesSignificantHarm) || affected >= scaleFloor;
+      if (isNotifiable && hours > maxHours) {
+        return {
+          approved: false,
+          ruleId: dbnRule.id,
+          reason: 'PDPA Data Breach Notification Obligation requires notifying PDPC no later than 3 calendar days (72 hours) after determining a breach is notifiable.',
+          source_url: dbnRule.source_url,
+        };
+      }
+    }
+  }
+
+  if (action === 'issue_invoice') {
+    const gstRule = rules.find((r) => r.id === 'SG-IRAS-GST-1000');
+    if (gstRule) {
+      const amount = typeof payload.amountSGD === 'number' ? payload.amountSGD : 0;
+      const ceiling = typeof gstRule.values.simplified_invoice_ceiling_sgd === 'number' ? gstRule.values.simplified_invoice_ceiling_sgd : 1000.0;
+      const buyerName = typeof payload.buyerName === 'string' ? payload.buyerName.trim() : '';
+      if (amount > ceiling && !buyerName) {
+        return {
+          approved: false,
+          ruleId: gstRule.id,
+          reason: `IRAS GST Invoicing requires a full tax invoice with recipient details for supplies exceeding SGD ${ceiling.toLocaleString('en-US')}.`,
+          source_url: gstRule.source_url,
+        };
+      }
+    }
+  }
+
+  if (action === 'transfer_personal_data') {
+    const transRule = rules.find((r) => r.id === 'SG-PDPA-TRANS-026');
+    if (transRule && payload.crossBorder && !payload.comparableProtection) {
+      return {
+        approved: false,
+        ruleId: transRule.id,
+        reason: 'PDPA Transfer Limitation Obligation requires a comparable standard of protection before transferring personal data outside Singapore.',
+        source_url: transRule.source_url,
+      };
     }
   }
 

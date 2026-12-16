@@ -536,3 +536,114 @@ describe('Country Packs - United Kingdom (GB)', () => {
     expect(timely.approved).toBe(true);
   });
 });
+
+describe('Country Packs - Singapore (SG)', () => {
+  const packsDir = path.resolve(__dirname, '../../packs');
+
+  test('loadCountryPack loads valid Singapore rules from packs/sg/rules.json with .gov.sg URLs', () => {
+    const rules = loadCountryPack('sg', packsDir);
+    expect(rules.length).toBeGreaterThanOrEqual(4);
+    rules.forEach((rule) => {
+      expect(rule.jurisdiction).toBe('SG');
+      expect(rule.source_url).toMatch(/^https:\/\/[^/]+\.(pdpc\.gov\.sg|iras\.gov\.sg|sso\.agc\.gov\.sg|gov\.sg)(\/|$)/);
+      expect(rule.checked_on).toBe('2026-12-16');
+    });
+  });
+
+  test('evaluateCompliancePolicy enforces PDPA Protection Obligation encryption (pdpc.gov.sg)', () => {
+    // Source: https://www.pdpc.gov.sg/data-protection-obligations
+    const unencrypted = evaluateCompliancePolicy(
+      'store_pii',
+      { encrypted: false, userId: 'usr-sg-001' },
+      'sg',
+      { packsDir }
+    );
+    expect(unencrypted.approved).toBe(false);
+    expect(unencrypted.ruleId).toBe('SG-PDPA-PROT-024');
+    expect(unencrypted.source_url).toBe('https://www.pdpc.gov.sg/data-protection-obligations');
+
+    const encrypted = evaluateCompliancePolicy(
+      'store_pii',
+      { encrypted: true, userId: 'usr-sg-001' },
+      'sg',
+      { packsDir }
+    );
+    expect(encrypted.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces PDPA 3-calendar-day breach notification (pdpc.gov.sg)', () => {
+    // Source: https://www.pdpc.gov.sg/organisations/e-services/report-your-organisations-data-breach
+    const overdue = evaluateCompliancePolicy(
+      'report_privacy_breach',
+      { affectedIndividuals: 700, causesSignificantHarm: true, hoursElapsed: 73 },
+      'sg',
+      { packsDir }
+    );
+    expect(overdue.approved).toBe(false);
+    expect(overdue.ruleId).toBe('SG-PDPA-DBN-026D');
+    expect(overdue.reason).toContain('3 calendar days');
+    expect(overdue.source_url).toBe('https://www.pdpc.gov.sg/organisations/e-services/report-your-organisations-data-breach');
+
+    const boundaryOk = evaluateCompliancePolicy(
+      'report_privacy_breach',
+      { affectedIndividuals: 700, causesSignificantHarm: true, hoursElapsed: 72 },
+      'sg',
+      { packsDir }
+    );
+    expect(boundaryOk.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces IRAS SGD 1,000 GST tax invoice threshold (iras.gov.sg)', () => {
+    // Source: https://www.iras.gov.sg/taxes/goods-services-tax-(gst)/basics-of-gst/invoicing-price-display-and-record-keeping/invoicing-customers
+    const simplifiedOk = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountSGD: 1000.0 },
+      'sg',
+      { packsDir }
+    );
+    expect(simplifiedOk.approved).toBe(true);
+
+    const fullMissingBuyer = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountSGD: 1000.01, buyerName: '' },
+      'sg',
+      { packsDir }
+    );
+    expect(fullMissingBuyer.approved).toBe(false);
+    expect(fullMissingBuyer.ruleId).toBe('SG-IRAS-GST-1000');
+    expect(fullMissingBuyer.reason).toContain('SGD 1,000');
+    expect(fullMissingBuyer.source_url).toContain('iras.gov.sg');
+
+    const fullValid = evaluateCompliancePolicy(
+      'issue_invoice',
+      { amountSGD: 1500.0, buyerName: 'Marina Bay Analytics Pte. Ltd.' },
+      'sg',
+      { packsDir }
+    );
+    expect(fullValid.approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces PDPA cross-border transfer protection and unknown errors', () => {
+    // Source: https://www.pdpc.gov.sg/data-protection-obligations
+    const unsafeTransfer = evaluateCompliancePolicy(
+      'transfer_personal_data',
+      { crossBorder: true, comparableProtection: false },
+      'sg',
+      { packsDir }
+    );
+    expect(unsafeTransfer.approved).toBe(false);
+    expect(unsafeTransfer.ruleId).toBe('SG-PDPA-TRANS-026');
+
+    const safeTransfer = evaluateCompliancePolicy(
+      'transfer_personal_data',
+      { crossBorder: true, comparableProtection: true },
+      'sg',
+      { packsDir }
+    );
+    expect(safeTransfer.approved).toBe(true);
+
+    expect(() => evaluateCompliancePolicy('store_pii', { encrypted: true }, 'zz', { packsDir })).toThrow(
+      "Country pack 'zz' not found"
+    );
+  });
+});
