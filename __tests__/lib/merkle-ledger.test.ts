@@ -134,4 +134,38 @@ describe('MerkleLedger', () => {
         expect(first.root()).toMatch(/^[0-9a-f]{64}$/);
         expect(() => first.inclusionProof(0)).toThrow(/out of range/);
     });
+
+    it('invalidates cached levels across interleaved appends and protects against external mutation', () => {
+        const ledger = new MerkleLedger();
+        const fresh = new MerkleLedger();
+
+        for (let i = 0; i < 5; i += 1) {
+            const entry = entries[i % entries.length];
+            const item: EvidenceEntry = { ...entry, id: `interleaved-${i}` };
+            ledger.append(item);
+            fresh.append(item);
+
+            // Query root and proof at every size (1..5), including odd counts.
+            expect(ledger.root()).toBe(fresh.root());
+            const proof = ledger.inclusionProof(i);
+            expect(MerkleLedger.verifyInclusion(proof.leaf, proof)).toBe(true);
+        }
+
+        // Mutating the array returned by levels() must not poison internal cache.
+        const snapshotRoot = ledger.root();
+        const exportedLevels = ledger.levels();
+        exportedLevels[0][0] = '0'.repeat(64);
+        exportedLevels.push(['f'.repeat(64)]);
+        expect(ledger.root()).toBe(snapshotRoot);
+        expect(MerkleLedger.verifyInclusion(ledger.records[0].recordHash, ledger.inclusionProof(0))).toBe(true);
+    });
+
+    it('canonicalizes empty and special-value JSON inputs consistently', () => {
+        expect(canonicalJson({})).toBe('{}');
+        expect(canonicalJson([])).toBe('[]');
+        expect(canonicalJson({ single: 1 })).toBe('{"single":1}');
+        expect(canonicalJson({ n: NaN, inf: Infinity, u: undefined, nil: null })).toBe(
+            '{"inf":null,"n":null,"nil":null,"u":null}'
+        );
+    });
 });

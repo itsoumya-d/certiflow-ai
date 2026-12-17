@@ -67,13 +67,25 @@ export function canonicalJson(value: unknown): string {
         return encoded === undefined ? "null" : encoded;
     }
     if (Array.isArray(value)) {
-        return `[${value.map((item) => canonicalJson(item)).join(",")}]`;
+        if (value.length === 0) return "[]";
+        let out = "[";
+        for (let i = 0; i < value.length; i += 1) {
+            if (i > 0) out += ",";
+            out += canonicalJson(value[i]);
+        }
+        return `${out}]`;
     }
     const record = value as Record<string, unknown>;
-    const keys = Object.keys(record).sort();
-    return `{${keys
-        .map((key) => `${JSON.stringify(key)}:${canonicalJson(record[key])}`)
-        .join(",")}}`;
+    const keys = Object.keys(record);
+    if (keys.length === 0) return "{}";
+    if (keys.length > 1) keys.sort();
+    let out = "{";
+    for (let i = 0; i < keys.length; i += 1) {
+        const key = keys[i];
+        if (i > 0) out += ",";
+        out += `${JSON.stringify(key)}:${canonicalJson(record[key])}`;
+    }
+    return `${out}}`;
 }
 
 export function sha256Hex(value: string): string {
@@ -100,6 +112,8 @@ function recordBody(record: Omit<LedgerRecord, "recordHash">): Record<string, un
 
 export class MerkleLedger {
     private entries: LedgerRecord[] = [];
+    // Lazily cached Merkle tree levels; invalidated on append().
+    private cachedLevels: string[][] | null = null;
 
     get size(): number {
         return this.entries.length;
@@ -148,27 +162,37 @@ export class MerkleLedger {
             recordHash,
         };
         this.entries.push(record);
+        this.cachedLevels = null;
         return { ...record };
     }
 
-    levels(): string[][] {
-        if (this.entries.length === 0) return [];
-        const levels: string[][] = [this.entries.map((record) => record.recordHash)];
-        while (levels[levels.length - 1].length > 1) {
-            const current = levels[levels.length - 1];
+    private getOrBuildLevels(): string[][] {
+        if (this.cachedLevels !== null) return this.cachedLevels;
+        if (this.entries.length === 0) {
+            this.cachedLevels = [];
+            return this.cachedLevels;
+        }
+        const computed: string[][] = [this.entries.map((record) => record.recordHash)];
+        while (computed[computed.length - 1].length > 1) {
+            const current = computed[computed.length - 1];
             const next: string[] = [];
             for (let index = 0; index < current.length; index += 2) {
                 const left = current[index];
                 const right = current[index + 1] ?? current[index];
                 next.push(nodeHash(left, right));
             }
-            levels.push(next);
+            computed.push(next);
         }
-        return levels;
+        this.cachedLevels = computed;
+        return computed;
+    }
+
+    levels(): string[][] {
+        return this.getOrBuildLevels().map((level) => level.slice());
     }
 
     root(): string {
-        const levels = this.levels();
+        const levels = this.getOrBuildLevels();
         if (levels.length === 0) return EMPTY_ROOT;
         return levels[levels.length - 1][0];
     }
@@ -177,7 +201,7 @@ export class MerkleLedger {
         if (!Number.isInteger(index) || index < 0 || index >= this.entries.length) {
             throw new Error(`record index ${index} is out of range`);
         }
-        const levels = this.levels();
+        const levels = this.getOrBuildLevels();
         const steps: InclusionStep[] = [];
         let position = index;
         for (let depth = 0; depth < levels.length - 1; depth += 1) {
