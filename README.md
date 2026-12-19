@@ -337,3 +337,15 @@ First prompt to give: `"Use the certiflow-ai skill to verify compliance packs, r
 
 `document-control-api` exports approved, citation-backed document evidence packets and calls `certiflow-ai`'s public `packs/<country>/rules.json` packs and `POST /api/verify` endpoint to verify statutory controls without duplicating compliance logic.
 Run the fixture integration workflow and 12-case eval from `document-control-api`: `npx tsx integrations/certiflow-ai/example.ts`.
+
+---
+
+## Human Oversight Metrics (Feature-Flagged)
+
+Enable `CERTIFLOW_OVERSIGHT_METRICS=1` (or pass `{ enabled: true }` to `measureHumanOversight` in `lib/human-oversight.ts`) to measure human review coverage, override rate, rubber-stamp approvals (approvals faster than `minReviewMs`), and unreviewed high-risk agent actions.
+Disabled by default so existing compliance runs remain unchanged.
+
+```bash
+CERTIFLOW_OVERSIGHT_METRICS=1 npx jest --watchman=false __tests__/lib/human-oversight.test.ts
+```
+
