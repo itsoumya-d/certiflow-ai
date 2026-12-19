@@ -208,6 +208,7 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 | `NZ` | New Zealand | Privacy Act 2020 IPP 5 & s 114, NZISM v3.7 Ch 17, IRD GST s 24BA | 2026-11-29 | Active |
 | `GB` | United Kingdom | Data Protection Act 2018 / UK GDPR Art 32 & 33, HMRC VAT Notice 700 s 16.6, NCSC MFA | 2026-11-30 | Active |
 | `SG` | Singapore | PDPA Protection, Breach (3 days) & Transfer Obligations, IRAS GST SGD 1,000 | rules as of 2026-12-16 | Active |
+| `DE` | Germany | BDSG § 38 DPO (20 persons), BDSG § 65 Breach (72h), UStDV § 33 EUR 250, AO § 147 (10/8/6 yrs) | rules as of 2026-12-19 | Active |
 
 ### New Zealand (NZ) Regulatory Rules
 
@@ -255,6 +256,18 @@ Measured via `npx jest __tests__/lib/country-packs.test.ts` on 4 Singapore regul
 
 #### Not covered yet (SG)
 - Monetary Authority of Singapore (MAS) Technology Risk Management (TRM) Guidelines and Cyber Hygiene Notice (financial-sector specific controls not verified directly on MAS pages in this pack).
+
+### Germany (DE) Regulatory Rules (`rules as of 2026-12-19`)
+
+Measured via `npx jest __tests__/lib/country-packs.test.ts` on 4 German federal statutory controls: **`0 / 4` DE controls checked before -> `4 / 4` DE controls checked after** (`5 / 5` DE tests passing).
+
+- **DE-BDSG-DPO-038**: BDSG § 38 Abs. 1 — mandatory DPO at 20+ persons regularly processing personal data automatically (or Art. 35 DPIA / commercial transfer). Source: [gesetze-im-internet.de](https://www.gesetze-im-internet.de/bdsg_2018/__38.html).
+- **DE-BDSG-DBN-065**: BDSG § 65 Abs. 1 — notify supervisory authority within 72 hours of a risky personal data breach (or document reasons for delay). Source: [gesetze-im-internet.de](https://www.gesetze-im-internet.de/bdsg_2018/__65.html).
+- **DE-USTDV-INV-033**: UStDV § 33 — simplified invoice (*Kleinbetragsrechnung*) ceiling of EUR 250.00 gross. Source: [gesetze-im-internet.de](https://www.gesetze-im-internet.de/ustdv_1980/__33.html).
+- **DE-AO-RET-147**: AO § 147 Abs. 3 — statutory tax/accounting retention of 10 years (books), 8 years (booking vouchers), and 6 years (other tax records). Source: [gesetze-im-internet.de](https://www.gesetze-im-internet.de/ao_1977/__147.html).
+
+#### Not covered yet (DE)
+- German state-level (*Landesbeauftragte*) supervisory specifics, BSI IT-Grundschutz / KRITIS sector obligations, and UStG § 14 e-invoicing transition dates (not verified on official pages in this pack).
 - Cyber Security Agency (CSA) sector-specific Critical Information Infrastructure (CII) codes of practice and Cyber Essentials/Cyber Trust tier criteria.
 
 > **Disclaimer**: Not legal or tax advice - check the official source.

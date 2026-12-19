@@ -44,6 +44,10 @@ const OFFICIAL_DOMAIN_PATTERNS: Record<string, { pattern: RegExp; description: s
     pattern: /(^|\.)(pdpc\.gov\.sg|iras\.gov\.sg|sso\.agc\.gov\.sg|gov\.sg)$/i,
     description: 'an official Singapore government or statutory regulatory domain (*.pdpc.gov.sg, *.iras.gov.sg, *.sso.agc.gov.sg, *.gov.sg)',
   },
+  de: {
+    pattern: /(^|\.)(gesetze-im-internet\.de|bfdi\.bund\.de|bsi\.bund\.de|bundesfinanzministerium\.de)$/i,
+    description: 'an official German federal law or statutory authority domain (*.gesetze-im-internet.de, *.bfdi.bund.de, *.bsi.bund.de, *.bundesfinanzministerium.de)',
+  },
 };
 
 export function loadCountryPack(country: string = 'ca', customBaseDir?: string): CountryRule[] {
@@ -456,6 +460,92 @@ export function evaluateCompliancePolicy(
 
   if (norm === 'sg') {
     return evaluateSgPolicy(action, payload, rules);
+  }
+
+  if (norm === 'de') {
+    return evaluateDePolicy(action, payload, rules);
+  }
+
+  return { approved: true };
+}
+
+function evaluateDePolicy(
+  action: string,
+  payload: Record<string, unknown>,
+  rules: CountryRule[]
+): ComplianceEvaluationResult {
+  if (action === 'designate_dpo') {
+    const dpoRule = rules.find((r) => r.id === 'DE-BDSG-DPO-038');
+    if (dpoRule) {
+      const staff = typeof payload.automatedProcessingPersons === 'number' ? payload.automatedProcessingPersons : 0;
+      const minPersons = typeof dpoRule.values.min_persons_for_dpo === 'number' ? dpoRule.values.min_persons_for_dpo : 20;
+      const requiresDpo = staff >= minPersons || Boolean(payload.requiresArt35Dpia) || Boolean(payload.commercialDataTransfer);
+      if (requiresDpo && !payload.dpoDesignated) {
+        return {
+          approved: false,
+          ruleId: dpoRule.id,
+          reason: `BDSG § 38 requires designating a Data Protection Officer when at least ${minPersons} persons regularly process personal data automatically (or when Art. 35 DPIA / commercial transfer applies).`,
+          source_url: dpoRule.source_url,
+        };
+      }
+    }
+  }
+
+  if (action === 'report_privacy_breach') {
+    const dbnRule = rules.find((r) => r.id === 'DE-BDSG-DBN-065');
+    if (dbnRule) {
+      const hours = typeof payload.hoursElapsed === 'number' ? payload.hoursElapsed : 0;
+      const maxHours = typeof dbnRule.values.max_notification_hours === 'number' ? dbnRule.values.max_notification_hours : 72;
+      const hasRisk = payload.posesRiskToPersons !== false;
+      const delayReason = typeof payload.delayReason === 'string' ? payload.delayReason.trim() : '';
+      if (hasRisk && hours > maxHours && !delayReason) {
+        return {
+          approved: false,
+          ruleId: dbnRule.id,
+          reason: `BDSG § 65 requires notifying the supervisory authority within ${maxHours} hours or documenting reasons for any delay.`,
+          source_url: dbnRule.source_url,
+        };
+      }
+    }
+  }
+
+  if (action === 'issue_invoice') {
+    const invRule = rules.find((r) => r.id === 'DE-USTDV-INV-033');
+    if (invRule) {
+      const amount = typeof payload.amountEUR === 'number' ? payload.amountEUR : 0;
+      const ceiling = typeof invRule.values.simplified_invoice_ceiling_eur === 'number' ? invRule.values.simplified_invoice_ceiling_eur : 250.0;
+      const buyerName = typeof payload.buyerName === 'string' ? payload.buyerName.trim() : '';
+      if (amount > ceiling && !buyerName) {
+        return {
+          approved: false,
+          ruleId: invRule.id,
+          reason: `UStDV § 33 limits simplified invoices (Kleinbetragsrechnungen) to EUR ${ceiling.toFixed(2)} gross; higher invoices require full recipient details.`,
+          source_url: invRule.source_url,
+        };
+      }
+    }
+  }
+
+  if (action === 'retain_accounting_record') {
+    const retRule = rules.find((r) => r.id === 'DE-AO-RET-147');
+    if (retRule) {
+      const recordType = typeof payload.recordType === 'string' ? payload.recordType : 'other';
+      const years = typeof payload.retentionYears === 'number' ? payload.retentionYears : 0;
+      const reqYears =
+        recordType === 'books'
+          ? (typeof retRule.values.books_retention_years === 'number' ? retRule.values.books_retention_years : 10)
+          : recordType === 'booking_voucher'
+            ? (typeof retRule.values.booking_vouchers_retention_years === 'number' ? retRule.values.booking_vouchers_retention_years : 8)
+            : (typeof retRule.values.other_records_retention_years === 'number' ? retRule.values.other_records_retention_years : 6);
+      if (years < reqYears) {
+        return {
+          approved: false,
+          ruleId: retRule.id,
+          reason: `AO § 147 Abs. 3 requires retaining '${recordType}' records for at least ${reqYears} years.`,
+          source_url: retRule.source_url,
+        };
+      }
+    }
   }
 
   return { approved: true };

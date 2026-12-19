@@ -647,3 +647,105 @@ describe('Country Packs - Singapore (SG)', () => {
     );
   });
 });
+
+describe('Country Packs - Germany (DE)', () => {
+  const packsDir = path.resolve(__dirname, '../../packs');
+
+  test('loadCountryPack loads valid German rules from packs/de/rules.json with official URLs', () => {
+    const rules = loadCountryPack('de', packsDir);
+    expect(rules.length).toBeGreaterThanOrEqual(4);
+    rules.forEach((rule) => {
+      expect(rule.jurisdiction).toBe('DE');
+      expect(rule.source_url).toMatch(/^https:\/\/[^/]+\.(gesetze-im-internet\.de|bfdi\.bund\.de|bsi\.bund\.de)(\/|$)/);
+      expect(rule.checked_on).toBe('2026-12-19');
+    });
+  });
+
+  test('evaluateCompliancePolicy enforces BDSG § 38 DPO 20-person threshold (gesetze-im-internet.de)', () => {
+    // Source: https://www.gesetze-im-internet.de/bdsg_2018/__38.html
+    expect(
+      evaluateCompliancePolicy('designate_dpo', { automatedProcessingPersons: 19, dpoDesignated: false }, 'de', { packsDir }).approved
+    ).toBe(true);
+
+    const missingDpo = evaluateCompliancePolicy(
+      'designate_dpo',
+      { automatedProcessingPersons: 20, dpoDesignated: false },
+      'de',
+      { packsDir }
+    );
+    expect(missingDpo.approved).toBe(false);
+    expect(missingDpo.ruleId).toBe('DE-BDSG-DPO-038');
+    expect(missingDpo.source_url).toBe('https://www.gesetze-im-internet.de/bdsg_2018/__38.html');
+
+    const dpiaNoDpo = evaluateCompliancePolicy(
+      'designate_dpo',
+      { automatedProcessingPersons: 5, requiresArt35Dpia: true, dpoDesignated: false },
+      'de',
+      { packsDir }
+    );
+    expect(dpiaNoDpo.approved).toBe(false);
+  });
+
+  test('evaluateCompliancePolicy enforces BDSG § 65 72-hour breach notice (gesetze-im-internet.de)', () => {
+    // Source: https://www.gesetze-im-internet.de/bdsg_2018/__65.html
+    expect(
+      evaluateCompliancePolicy('report_privacy_breach', { hoursElapsed: 72, posesRiskToPersons: true }, 'de', { packsDir }).approved
+    ).toBe(true);
+
+    const lateNoReason = evaluateCompliancePolicy(
+      'report_privacy_breach',
+      { hoursElapsed: 73, posesRiskToPersons: true, delayReason: '' },
+      'de',
+      { packsDir }
+    );
+    expect(lateNoReason.approved).toBe(false);
+    expect(lateNoReason.ruleId).toBe('DE-BDSG-DBN-065');
+    expect(lateNoReason.source_url).toBe('https://www.gesetze-im-internet.de/bdsg_2018/__65.html');
+
+    expect(
+      evaluateCompliancePolicy(
+        'report_privacy_breach',
+        { hoursElapsed: 80, posesRiskToPersons: true, delayReason: 'Forensic scope verification pending' },
+        'de',
+        { packsDir }
+      ).approved
+    ).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces UStDV § 33 EUR 250 simplified invoice ceiling (gesetze-im-internet.de)', () => {
+    // Source: https://www.gesetze-im-internet.de/ustdv_1980/__33.html
+    expect(evaluateCompliancePolicy('issue_invoice', { amountEUR: 250.0 }, 'de', { packsDir }).approved).toBe(true);
+
+    const missingBuyer = evaluateCompliancePolicy('issue_invoice', { amountEUR: 250.01, buyerName: '' }, 'de', { packsDir });
+    expect(missingBuyer.approved).toBe(false);
+    expect(missingBuyer.ruleId).toBe('DE-USTDV-INV-033');
+    expect(missingBuyer.source_url).toBe('https://www.gesetze-im-internet.de/ustdv_1980/__33.html');
+
+    expect(
+      evaluateCompliancePolicy('issue_invoice', { amountEUR: 900.0, buyerName: 'Muster GmbH' }, 'de', { packsDir }).approved
+    ).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces AO § 147 retention periods 10 / 8 / 6 years (gesetze-im-internet.de)', () => {
+    // Source: https://www.gesetze-im-internet.de/ao_1977/__147.html
+    const shortVoucher = evaluateCompliancePolicy(
+      'retain_accounting_record',
+      { recordType: 'booking_voucher', retentionYears: 7 },
+      'de',
+      { packsDir }
+    );
+    expect(shortVoucher.approved).toBe(false);
+    expect(shortVoucher.ruleId).toBe('DE-AO-RET-147');
+    expect(shortVoucher.source_url).toBe('https://www.gesetze-im-internet.de/ao_1977/__147.html');
+
+    expect(
+      evaluateCompliancePolicy('retain_accounting_record', { recordType: 'booking_voucher', retentionYears: 8 }, 'de', { packsDir }).approved
+    ).toBe(true);
+    expect(
+      evaluateCompliancePolicy('retain_accounting_record', { recordType: 'books', retentionYears: 9 }, 'de', { packsDir }).approved
+    ).toBe(false);
+    expect(
+      evaluateCompliancePolicy('retain_accounting_record', { recordType: 'other', retentionYears: 6 }, 'de', { packsDir }).approved
+    ).toBe(true);
+  });
+});
