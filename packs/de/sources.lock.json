@@ -1,0 +1,32 @@
+{
+  "jurisdiction": "DE",
+  "country_name": "Germany",
+  "generated_at": "2026-12-19T07:50:00Z",
+  "disclaimer": "Not legal or tax advice - check the official source.",
+  "sources": [
+    {
+      "rule_id": "DE-BDSG-DPO-038",
+      "authority": "Federal Ministry of Justice (gesetze-im-internet.de)",
+      "url": "https://www.gesetze-im-internet.de/bdsg_2018/__38.html",
+      "accessed_on": "2026-12-19"
+    },
+    {
+      "rule_id": "DE-BDSG-DBN-065",
+      "authority": "Federal Ministry of Justice (gesetze-im-internet.de)",
+      "url": "https://www.gesetze-im-internet.de/bdsg_2018/__65.html",
+      "accessed_on": "2026-12-19"
+    },
+    {
+      "rule_id": "DE-USTDV-INV-033",
+      "authority": "Federal Ministry of Justice (gesetze-im-internet.de)",
+      "url": "https://www.gesetze-im-internet.de/ustdv_1980/__33.html",
+      "accessed_on": "2026-12-19"
+    },
+    {
+      "rule_id": "DE-AO-RET-147",
+      "authority": "Federal Ministry of Justice (gesetze-im-internet.de)",
+      "url": "https://www.gesetze-im-internet.de/ao_1977/__147.html",
+      "accessed_on": "2026-12-19"
+    }
+  ]
+}

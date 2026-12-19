@@ -1,0 +1,53 @@
+[
+  {
+    "id": "DE-BDSG-DPO-038",
+    "name": "BDSG § 38 - Mandatory Data Protection Officer Threshold (20 Persons)",
+    "jurisdiction": "DE",
+    "standard": "Bundesdatenschutzgesetz (BDSG) § 38 Abs. 1",
+    "what_it_decides": "Requires private-sector controllers and processors to designate a Data Protection Officer when at least 20 persons are regularly engaged in automated processing of personal data, or regardless of headcount when Art. 35 DPIA or commercial transfer processing applies.",
+    "values": {
+      "min_persons_for_dpo": 20
+    },
+    "source_url": "https://www.gesetze-im-internet.de/bdsg_2018/__38.html",
+    "checked_on": "2026-12-19"
+  },
+  {
+    "id": "DE-BDSG-DBN-065",
+    "name": "BDSG § 65 - Personal Data Breach Notification (72 Hours)",
+    "jurisdiction": "DE",
+    "standard": "Bundesdatenschutzgesetz (BDSG) § 65 Abs. 1",
+    "what_it_decides": "Requires notifying the supervisory authority without undue delay and where feasible within 72 hours after becoming aware of a personal data breach posing risk to natural persons; delays beyond 72 hours must include reasons.",
+    "values": {
+      "max_notification_hours": 72
+    },
+    "source_url": "https://www.gesetze-im-internet.de/bdsg_2018/__65.html",
+    "checked_on": "2026-12-19"
+  },
+  {
+    "id": "DE-USTDV-INV-033",
+    "name": "UStDV § 33 - Simplified Invoice Ceiling (EUR 250 Gross)",
+    "jurisdiction": "DE",
+    "standard": "Umsatzsteuer-Durchführungsverordnung (UStDV) § 33",
+    "what_it_decides": "Permits simplified invoices (Kleinbetragsrechnungen) only when the total gross amount does not exceed EUR 250; invoices exceeding EUR 250 require full statutory invoice details including recipient identification.",
+    "values": {
+      "simplified_invoice_ceiling_eur": 250.0,
+      "currency": "EUR"
+    },
+    "source_url": "https://www.gesetze-im-internet.de/ustdv_1980/__33.html",
+    "checked_on": "2026-12-19"
+  },
+  {
+    "id": "DE-AO-RET-147",
+    "name": "AO § 147 - Tax & Accounting Record Retention Periods (10 / 8 / 6 Years)",
+    "jurisdiction": "DE",
+    "standard": "Abgabenordnung (AO) § 147 Abs. 3",
+    "what_it_decides": "Sets statutory retention periods of 10 years for books, annual statements, and customs documents, 8 years for booking vouchers (Buchungsbelege), and 6 years for other tax-relevant business records.",
+    "values": {
+      "books_retention_years": 10,
+      "booking_vouchers_retention_years": 8,
+      "other_records_retention_years": 6
+    },
+    "source_url": "https://www.gesetze-im-internet.de/ao_1977/__147.html",
+    "checked_on": "2026-12-19"
+  }
+]
