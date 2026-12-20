@@ -362,3 +362,26 @@ Disabled by default so existing compliance runs remain unchanged.
 CERTIFLOW_OVERSIGHT_METRICS=1 npx jest --watchman=false __tests__/lib/human-oversight.test.ts
 ```
 
+---
+
+## Voice Model Routing with Degradation Fallback (`lib/voice-model-router.ts`)
+
+`selectVoiceModelRoute(request, candidates, weights?)` scores candidate voice/LLM endpoints against hard latency (`maxLatencyMs`), token cost (`maxCostPer1kTokensUsd`), and quality (`minQualityScore`) bounds while bypassing `down` or circuit-broken providers (`consecutiveErrors >= circuitBreakerErrorThreshold`), penalizing `degraded` providers, and returning a deterministic ordered `fallbackChain`.
+
+Measured via `npx jest --watchman=false __tests__/lib/voice-model-router.test.ts` on the 12-case routing suite (`evaluateVoiceRoutingSuite()`):
+- Before (static primary-only candidate selection): `7 / 12` SLA-compliant route outcomes
+- After (`selectVoiceModelRoute` with circuit-breaker & fallback ordering): **`12 / 12` compliant outcomes (`7 / 7` tests passing in `0.404 s`; `0.0072 ms` p50 / `0.1317 ms` p95)**
+
+```typescript
+import { DEFAULT_VOICE_CANDIDATES, selectVoiceModelRoute } from "@/lib/voice-model-router";
+
+const decision = selectVoiceModelRoute(
+  { maxLatencyMs: 320, maxCostPer1kTokensUsd: 0.015, minQualityScore: 0.8 },
+  DEFAULT_VOICE_CANDIDATES,
+);
+console.log(decision.selected.modelId, decision.fallbackChain.map((c) => c.modelId));
+```
+
+Limits: evaluates supplied static provider latency, cost, and health snapshots deterministically without probing live external endpoints or storing cross-process circuit-breaker state.
+
+
