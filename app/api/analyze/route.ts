@@ -1,18 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
-import { analyzeDocument } from "@/lib/gemini";
+import { z } from "zod";
+import { analyzeDocument, GeminiInputError, GeminiTimeoutError, MAX_CONTENT_CHARS } from "@/lib/gemini";
+
+const analyzeRequestSchema = z.object({
+    content: z.string().trim().min(1, "Document content is required").max(
+        MAX_CONTENT_CHARS,
+        `Document content exceeds maximum length of ${MAX_CONTENT_CHARS} characters`
+    ),
+    framework: z.string().trim().min(1).max(100).default("SOC 2"),
+});
 
 export async function POST(request: NextRequest) {
+    let rawBody: unknown;
     try {
-        const body = await request.json();
-        const { content, framework = "SOC 2" } = body;
+        rawBody = await request.json();
+    } catch {
+        return NextResponse.json(
+            { error: "Request body must be valid JSON" },
+            { status: 400 }
+        );
+    }
 
-        if (!content) {
-            return NextResponse.json(
-                { error: "Document content is required" },
-                { status: 400 }
-            );
-        }
+    const parsed = analyzeRequestSchema.safeParse(rawBody);
+    if (!parsed.success) {
+        return NextResponse.json(
+            { error: parsed.error.issues[0]?.message ?? "Invalid request payload" },
+            { status: 400 }
+        );
+    }
 
+    const { content, framework } = parsed.data;
+
+    try {
         // Check for API key
         if (!process.env.GEMINI_API_KEY) {
             // Return mock data for demo purposes
@@ -49,15 +68,22 @@ export async function POST(request: NextRequest) {
             });
         }
 
+        const start = Date.now();
         const result = await analyzeDocument(content, framework);
 
         return NextResponse.json({
             ...result,
-            processingTime: "N/A",
+            processingTime: `${Date.now() - start}ms`,
             framework,
             demo: false,
         });
     } catch (error) {
+        if (error instanceof GeminiInputError) {
+            return NextResponse.json({ error: error.message }, { status: 400 });
+        }
+        if (error instanceof GeminiTimeoutError) {
+            return NextResponse.json({ error: error.message }, { status: 504 });
+        }
         console.error("Analysis error:", error);
         return NextResponse.json(
             { error: "Failed to analyze document" },

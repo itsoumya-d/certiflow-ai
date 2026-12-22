@@ -134,7 +134,9 @@ See [`examples/README.md`](examples/README.md) for architecture details, TypeScr
 
 ## ✅ Automated Test Suite
 
-- **Coverage count**: **188 passing tests across 19 Jest suites** (`npm test`), including `__tests__/lib/integrations.test.ts` exercising `lib/integrations/` for empty and inherited-prototype lookups, disconnected error paths, fake-timer connection timeout deadlines, and concurrent isolated evidence calls.
+- **Coverage count**: **195 passing tests across 20 Jest suites** (`npm test`), including:
+  - `__tests__/lib/gemini-resilience.test.ts` — input validation (`GeminiInputError`, 200k char bound), 15s request timeout (`GeminiTimeoutError`), exponential backoff retries on transient `429`/`5xx`/network errors, fail-fast on `400`/invalid JSON, Zod schema enforcement for all 4 `lib/gemini.ts` entry points, and `POST /api/analyze` `400`/`504`/`200` contract tests.
+  - `__tests__/lib/integrations.test.ts` — empty and inherited-prototype lookups, disconnected error paths, fake-timer connection timeout deadlines, and concurrent isolated evidence calls.
 
 ---
 
