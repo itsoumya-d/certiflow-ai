@@ -96,6 +96,11 @@ Each workflow models autonomous Gemini agent navigation and telemetry evaluation
 
 See [the metadata persistence contract and credential-free failure/retry demonstration](docs/evidence-persistence.md) for storage behavior, regression commands, and prototype limitations.
 
+## `gcp-workspace-identity-governor` Integration
+
+`integrations/gcp-workspace-identity-governor/` ingests JSON compliance verdicts from [`gcp-workspace-identity-governor`](https://github.com/itsoumya-d/gcp-workspace-identity-governor) (CLI stdout or fixture files — zero copied code), deduplicates replays deterministically, and seals each record in `certiflow-ai`'s SHA-256 `MerkleLedger` with verifiable inclusion proofs.
+Run end to end: `node integrations/gcp-workspace-identity-governor/example.mjs` (tested by `npx jest __tests__/lib/governor-integration.test.ts`).
+
 ---
 
 ## ⚡ Performance Benchmarks & Engine Evaluation
