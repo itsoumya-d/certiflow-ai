@@ -1,0 +1,46 @@
+[
+  {
+    "jurisdiction": "gb",
+    "rule_id": "GB-ICO-BREACH-72H",
+    "compliant": true,
+    "required_min_days": 90,
+    "max_reporting_window_hours": 72,
+    "configured_days": 90,
+    "configured_reporting_hours": 72,
+    "source_url": "https://ico.org.uk/for-organisations/report-a-breach/personal-data-breach/personal-data-breaches-a-guide/",
+    "action": "APPROVED"
+  },
+  {
+    "jurisdiction": "nl",
+    "rule_id": "NL-AP-BREACH-72H",
+    "compliant": true,
+    "required_min_days": 90,
+    "max_reporting_window_hours": 72,
+    "configured_days": 120,
+    "configured_reporting_hours": 48,
+    "source_url": "https://www.autoriteitpersoonsgegevens.nl/en/themes/security/data-breaches/this-is-how-you-report-a-data-breach",
+    "action": "APPROVED"
+  },
+  {
+    "jurisdiction": "sg",
+    "rule_id": "SG-PDPC-BREACH-72H",
+    "compliant": true,
+    "required_min_days": 90,
+    "max_reporting_window_hours": 72,
+    "configured_days": 90,
+    "configured_reporting_hours": 60,
+    "source_url": "https://www.pdpc.gov.sg/organisations/e-services/report-your-organisations-data-breach",
+    "action": "APPROVED"
+  },
+  {
+    "jurisdiction": "in",
+    "rule_id": "IN-CERTIN-180D",
+    "compliant": false,
+    "required_min_days": 180,
+    "max_reporting_window_hours": 6,
+    "configured_days": 90,
+    "configured_reporting_hours": 6,
+    "source_url": "https://www.cert-in.org.in/Directions2022.jsp",
+    "action": "ENFORCE_RETENTION_EXPANSION"
+  }
+]
