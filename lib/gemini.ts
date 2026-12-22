@@ -1,5 +1,6 @@
 import { evidenceAnalysisSchema } from "./evidence-analysis";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { z } from "zod";
 
 // Initialize the Gemini client
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
@@ -11,12 +12,150 @@ export const MODELS = {
     FLASH_LITE: "gemini-2.0-flash-lite",
 } as const;
 
+export const MAX_CONTENT_CHARS = 200_000;
+export const DEFAULT_TIMEOUT_MS = 15_000;
+export const DEFAULT_MAX_ATTEMPTS = 3;
+export const DEFAULT_BASE_DELAY_MS = 200;
+
+export class GeminiInputError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "GeminiInputError";
+    }
+}
+
+export class GeminiTimeoutError extends Error {
+    constructor(timeoutMs: number) {
+        super(`Gemini request timed out after ${timeoutMs}ms`);
+        this.name = "GeminiTimeoutError";
+    }
+}
+
+export interface ResilienceOptions {
+    timeoutMs?: number;
+    maxAttempts?: number;
+    baseDelayMs?: number;
+    generate?: (modelName: string, prompt: string) => Promise<string>;
+    sleep?: (ms: number) => Promise<void>;
+}
+
+const controlVerificationSchema = z.object({
+    status: z.enum(["pass", "fail", "warning"]),
+    findings: z.array(z.string()),
+    evidence: z.string(),
+    confidence: z.number().min(0).max(1),
+});
+
+const remediationSchema = z.object({
+    steps: z.array(z.object({
+        order: z.number().int().positive(),
+        action: z.string().min(1),
+        description: z.string().min(1),
+        automated: z.boolean(),
+    })),
+    estimatedTime: z.string().min(1),
+    riskIfNotAddressed: z.string().min(1),
+});
+
+const frameworkMappingSchema = z.object({
+    mappings: z.array(z.object({
+        sourceControl: z.string().min(1),
+        targetControls: z.array(z.string().min(1)),
+        mappingConfidence: z.number().min(0).max(1),
+    })),
+});
+
+function requireNonEmptyString(value: unknown, field: string, maxLength = MAX_CONTENT_CHARS): string {
+    if (typeof value !== "string") {
+        throw new GeminiInputError(`${field} must be a string`);
+    }
+    const trimmed = value.trim();
+    if (!trimmed) {
+        throw new GeminiInputError(`${field} must not be empty`);
+    }
+    if (trimmed.length > maxLength) {
+        throw new GeminiInputError(`${field} exceeds maximum length of ${maxLength} characters`);
+    }
+    return trimmed;
+}
+
+function isRetryableError(error: unknown): boolean {
+    if (error instanceof GeminiTimeoutError) return true;
+    if (error instanceof GeminiInputError || error instanceof z.ZodError || error instanceof SyntaxError) return false;
+    const message = error instanceof Error ? error.message.toLowerCase() : String(error).toLowerCase();
+    const status = typeof (error as { status?: unknown })?.status === "number"
+        ? (error as { status: number }).status
+        : undefined;
+    if (status === 429 || (status !== undefined && status >= 500 && status <= 599)) return true;
+    if (status !== undefined && status >= 400 && status < 500) return false;
+    return /timeout|timed out|429|rate limit|503|502|504|econnreset|etimedout|temporarily unavailable|fetch failed/.test(message);
+}
+
+async function callWithTimeout<T>(work: () => Promise<T>, timeoutMs: number): Promise<T> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+        return await Promise.race([
+            work(),
+            new Promise<T>((_, reject) => {
+                timer = setTimeout(() => reject(new GeminiTimeoutError(timeoutMs)), timeoutMs);
+            }),
+        ]);
+    } finally {
+        if (timer !== undefined) clearTimeout(timer);
+    }
+}
+
+export async function generateJsonWithResilience<T>(
+    modelName: string,
+    prompt: string,
+    schema: z.ZodType<T>,
+    options: ResilienceOptions = {}
+): Promise<T> {
+    const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    const maxAttempts = options.maxAttempts ?? DEFAULT_MAX_ATTEMPTS;
+    const baseDelayMs = options.baseDelayMs ?? DEFAULT_BASE_DELAY_MS;
+    if (!Number.isInteger(maxAttempts) || maxAttempts < 1) {
+        throw new GeminiInputError("maxAttempts must be a positive integer");
+    }
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+        throw new GeminiInputError("timeoutMs must be a positive number");
+    }
+
+    const sleep = options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
+    const generate = options.generate ?? (async (m: string, p: string) => {
+        const model = genAI.getGenerativeModel({ model: m });
+        const result = await model.generateContent(p);
+        return result.response.text();
+    });
+
+    let lastError: unknown;
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+            const responseText = await callWithTimeout(() => generate(modelName, prompt), timeoutMs);
+            const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) {
+                throw new Error("Failed to parse response");
+            }
+            return schema.parse(JSON.parse(jsonMatch[0]));
+        } catch (error) {
+            lastError = error;
+            if (attempt >= maxAttempts || !isRetryableError(error)) {
+                throw error;
+            }
+            await sleep(baseDelayMs * 2 ** (attempt - 1));
+        }
+    }
+
+    throw lastError;
+}
+
 /**
  * Analyze a document for compliance-relevant information
  */
 export async function analyzeDocument(
     content: string,
-    framework: string = "SOC 2"
+    framework: string = "SOC 2",
+    options?: ResilienceOptions
 ): Promise<{
     controls: Array<{
         id: string;
@@ -28,9 +167,10 @@ export async function analyzeDocument(
     summary: string;
     riskLevel: "low" | "medium" | "high";
 }> {
-    const model = genAI.getGenerativeModel({ model: MODELS.PRO });
+    const cleanContent = requireNonEmptyString(content, "content");
+    const cleanFramework = requireNonEmptyString(framework, "framework", 100);
 
-    const prompt = `You are a compliance expert analyzing documents for ${framework} compliance.
+    const prompt = `You are a compliance expert analyzing documents for ${cleanFramework} compliance.
 
 Analyze the following document and extract:
 1. Any security controls mentioned or evidenced
@@ -39,7 +179,7 @@ Analyze the following document and extract:
 4. Recommendations for gaps
 
 Document content:
-${content}
+${cleanContent}
 
 Respond in JSON format:
 {
@@ -56,21 +196,7 @@ Respond in JSON format:
   "riskLevel": "low" | "medium" | "high"
 }`;
 
-    try {
-        const result = await model.generateContent(prompt);
-        const response = result.response.text();
-
-        // Extract JSON from response
-        const jsonMatch = response.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-            return evidenceAnalysisSchema.parse(JSON.parse(jsonMatch[0]));
-        }
-
-        throw new Error("Failed to parse response");
-    } catch (error) {
-        console.error("Document analysis failed:", error);
-        throw error;
-    }
+    return generateJsonWithResilience(MODELS.PRO, prompt, evidenceAnalysisSchema, options);
 }
 
 /**
@@ -79,21 +205,24 @@ Respond in JSON format:
 export async function verifyControl(
     controlId: string,
     controlName: string,
-    configData: string
+    configData: string,
+    options?: ResilienceOptions
 ): Promise<{
     status: "pass" | "fail" | "warning";
     findings: string[];
     evidence: string;
     confidence: number;
 }> {
-    const model = genAI.getGenerativeModel({ model: MODELS.FLASH });
+    const cleanId = requireNonEmptyString(controlId, "controlId", 64);
+    const cleanName = requireNonEmptyString(controlName, "controlName", 200);
+    const cleanConfig = requireNonEmptyString(configData, "configData");
 
-    const prompt = `You are a security auditor verifying compliance control ${controlId}: ${controlName}
+    const prompt = `You are a security auditor verifying compliance control ${cleanId}: ${cleanName}
 
 Analyze the following configuration data and determine if this control is satisfied:
 
 Configuration Data:
-${configData}
+${cleanConfig}
 
 Respond in JSON format:
 {
@@ -103,20 +232,7 @@ Respond in JSON format:
   "confidence": 0.95
 }`;
 
-    try {
-        const result = await model.generateContent(prompt);
-        const response = result.response.text();
-
-        const jsonMatch = response.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-            return JSON.parse(jsonMatch[0]);
-        }
-
-        throw new Error("Failed to parse response");
-    } catch (error) {
-        console.error("Control verification failed:", error);
-        throw error;
-    }
+    return generateJsonWithResilience(MODELS.FLASH, prompt, controlVerificationSchema, options);
 }
 
 /**
@@ -126,7 +242,8 @@ export async function generateRemediation(
     controlId: string,
     controlName: string,
     findings: string[],
-    platform: string = "AWS"
+    platform: string = "AWS",
+    options?: ResilienceOptions
 ): Promise<{
     steps: Array<{
         order: number;
@@ -137,14 +254,20 @@ export async function generateRemediation(
     estimatedTime: string;
     riskIfNotAddressed: string;
 }> {
-    const model = genAI.getGenerativeModel({ model: MODELS.PRO });
+    const cleanId = requireNonEmptyString(controlId, "controlId", 64);
+    const cleanName = requireNonEmptyString(controlName, "controlName", 200);
+    const cleanPlatform = requireNonEmptyString(platform, "platform", 64);
+    if (!Array.isArray(findings) || findings.length === 0) {
+        throw new GeminiInputError("findings must be a non-empty array");
+    }
+    const cleanFindings = findings.map((f, i) => requireNonEmptyString(f, `findings[${i}]`, 2_000));
 
     const prompt = `You are a cloud security engineer providing remediation guidance.
 
-Control: ${controlId} - ${controlName}
-Platform: ${platform}
+Control: ${cleanId} - ${cleanName}
+Platform: ${cleanPlatform}
 Findings:
-${findings.map((f, i) => `${i + 1}. ${f}`).join("\n")}
+${cleanFindings.map((f, i) => `${i + 1}. ${f}`).join("\n")}
 
 Provide step-by-step remediation guidance:
 
@@ -162,20 +285,7 @@ Respond in JSON format:
   "riskIfNotAddressed": "Description of risk if this remains unfixed"
 }`;
 
-    try {
-        const result = await model.generateContent(prompt);
-        const response = result.response.text();
-
-        const jsonMatch = response.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-            return JSON.parse(jsonMatch[0]);
-        }
-
-        throw new Error("Failed to parse response");
-    } catch (error) {
-        console.error("Remediation generation failed:", error);
-        throw error;
-    }
+    return generateJsonWithResilience(MODELS.PRO, prompt, remediationSchema, options);
 }
 
 /**
@@ -184,7 +294,8 @@ Respond in JSON format:
 export async function mapControlsAcrossFrameworks(
     sourceFramework: string,
     sourceControls: string[],
-    targetFramework: string
+    targetFramework: string,
+    options?: ResilienceOptions
 ): Promise<
     Array<{
         sourceControl: string;
@@ -192,14 +303,19 @@ export async function mapControlsAcrossFrameworks(
         mappingConfidence: number;
     }>
 > {
-    const model = genAI.getGenerativeModel({ model: MODELS.PRO });
+    const cleanSource = requireNonEmptyString(sourceFramework, "sourceFramework", 100);
+    const cleanTarget = requireNonEmptyString(targetFramework, "targetFramework", 100);
+    if (!Array.isArray(sourceControls) || sourceControls.length === 0) {
+        throw new GeminiInputError("sourceControls must be a non-empty array");
+    }
+    const cleanControls = sourceControls.map((c, i) => requireNonEmptyString(c, `sourceControls[${i}]`, 200));
 
     const prompt = `You are a compliance expert mapping controls between frameworks.
 
-Map the following ${sourceFramework} controls to ${targetFramework}:
+Map the following ${cleanSource} controls to ${cleanTarget}:
 
 Source Controls:
-${sourceControls.join("\n")}
+${cleanControls.join("\n")}
 
 Respond in JSON format:
 {
@@ -212,19 +328,6 @@ Respond in JSON format:
   ]
 }`;
 
-    try {
-        const result = await model.generateContent(prompt);
-        const response = result.response.text();
-
-        const jsonMatch = response.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[0]);
-            return parsed.mappings;
-        }
-
-        throw new Error("Failed to parse response");
-    } catch (error) {
-        console.error("Framework mapping failed:", error);
-        throw error;
-    }
+    const parsed = await generateJsonWithResilience(MODELS.PRO, prompt, frameworkMappingSchema, options);
+    return parsed.mappings;
 }
