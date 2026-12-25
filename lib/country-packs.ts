@@ -48,6 +48,10 @@ const OFFICIAL_DOMAIN_PATTERNS: Record<string, { pattern: RegExp; description: s
     pattern: /(^|\.)(gesetze-im-internet\.de|bfdi\.bund\.de|bsi\.bund\.de|bundesfinanzministerium\.de)$/i,
     description: 'an official German federal law or statutory authority domain (*.gesetze-im-internet.de, *.bfdi.bund.de, *.bsi.bund.de, *.bundesfinanzministerium.de)',
   },
+  nl: {
+    pattern: /(^|\.)(ncsc\.nl|rijksoverheid\.nl|overheid\.nl|autoriteitpersoonsgegevens\.nl|belastingdienst\.nl)$/i,
+    description: 'an official Netherlands government or statutory authority domain (*.ncsc.nl, *.rijksoverheid.nl, *.overheid.nl, *.autoriteitpersoonsgegevens.nl, *.belastingdienst.nl)',
+  },
 };
 
 export function loadCountryPack(country: string = 'ca', customBaseDir?: string): CountryRule[] {
@@ -464,6 +468,92 @@ export function evaluateCompliancePolicy(
 
   if (norm === 'de') {
     return evaluateDePolicy(action, payload, rules);
+  }
+
+  if (norm === 'nl') {
+    return evaluateNlPolicy(action, payload, rules);
+  }
+
+  return { approved: true };
+}
+
+function evaluateNlPolicy(
+  action: string,
+  payload: Record<string, unknown>,
+  rules: CountryRule[]
+): ComplianceEvaluationResult {
+  if (action === 'cbw_early_warning') {
+    const earlyRule = rules.find((r) => r.id === 'NL-CBW-EARLY-24H');
+    if (earlyRule) {
+      const hours = typeof payload.hoursElapsed === 'number' ? payload.hoursElapsed : 0;
+      const maxHours = typeof earlyRule.values.max_early_warning_hours === 'number' ? earlyRule.values.max_early_warning_hours : 24;
+      const isSignificant = payload.significantIncident !== false;
+      if (isSignificant && hours > maxHours && !payload.earlyWarningSubmitted) {
+        return {
+          approved: false,
+          ruleId: earlyRule.id,
+          reason: `Cyberbeveiligingswet (NIS2) requires submitting an early warning (vroegtijdige waarschuwing) via MijnNCSC within ${maxHours} hours of a significant incident.`,
+          source_url: earlyRule.source_url,
+        };
+      }
+    }
+  }
+
+  if (action === 'report_security_incident') {
+    const notifRule = rules.find((r) => r.id === 'NL-CBW-NOTIF-72H');
+    if (notifRule) {
+      const hours = typeof payload.hoursElapsed === 'number' ? payload.hoursElapsed : 0;
+      const maxHours = typeof notifRule.values.max_notification_hours === 'number' ? notifRule.values.max_notification_hours : 72;
+      const months = typeof payload.monthsElapsed === 'number' ? payload.monthsElapsed : 0;
+      const maxMonths = typeof notifRule.values.final_report_months === 'number' ? notifRule.values.final_report_months : 1;
+      if (hours > maxHours && !payload.notificationSubmitted) {
+        return {
+          approved: false,
+          ruleId: notifRule.id,
+          reason: `Cyberbeveiligingswet (NIS2) requires an incident notification (melding) via MijnNCSC within ${maxHours} hours.`,
+          source_url: notifRule.source_url,
+        };
+      }
+      if (months > maxMonths && !payload.finalReportSubmitted && !payload.progressReportSubmitted) {
+        return {
+          approved: false,
+          ruleId: notifRule.id,
+          reason: `Cyberbeveiligingswet (NIS2) requires a final report (eindverslag) or progress report (voortgangsverslag) within ${maxMonths} month of the notification.`,
+          source_url: notifRule.source_url,
+        };
+      }
+    }
+  }
+
+  if (action === 'cbw_duty_of_care') {
+    const careRule = rules.find((r) => r.id === 'NL-CBW-CARE-010');
+    if (careRule) {
+      const implemented = typeof payload.implementedMeasures === 'number' ? payload.implementedMeasures : 0;
+      const minMeasures = typeof careRule.values.min_care_measures === 'number' ? careRule.values.min_care_measures : 10;
+      if (implemented < minMeasures) {
+        return {
+          approved: false,
+          ruleId: careRule.id,
+          reason: `Cyberbeveiligingswet (NIS2) zorgplicht requires implementing at least ${minMeasures} mandatory risk-management measures.`,
+          source_url: careRule.source_url,
+        };
+      }
+    }
+  }
+
+  if (action === 'cbw_entity_registration') {
+    const regRule = rules.find((r) => r.id === 'NL-CBW-REG-001');
+    if (regRule) {
+      const inScope = payload.inScope !== false;
+      if (inScope && !payload.registeredOnMijnNcsc) {
+        return {
+          approved: false,
+          ruleId: regRule.id,
+          reason: 'Cyberbeveiligingswet (NIS2) registratieplicht legally requires in-scope organizations to register in the national entity register on MijnNCSC.',
+          source_url: regRule.source_url,
+        };
+      }
+    }
   }
 
   return { approved: true };

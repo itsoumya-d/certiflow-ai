@@ -1,0 +1,36 @@
+{
+  "jurisdiction": "NL",
+  "country_name": "Netherlands",
+  "generated_at": "2026-12-25T09:16:00Z",
+  "disclaimer": "Not legal or tax advice - check the official source.",
+  "sources": [
+    {
+      "rule_id": "NL-CBW-EARLY-24H",
+      "authority": "National Cyber Security Centre Netherlands (NCSC-NL, Ministry of Justice and Security)",
+      "url": "https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht",
+      "accessed_on": "2026-12-25",
+      "sha256": "6c91e62fe01d1701e7f7a6eb065094a2fb007cb9e398e33943c2b2dbf8725b3b"
+    },
+    {
+      "rule_id": "NL-CBW-NOTIF-72H",
+      "authority": "National Cyber Security Centre Netherlands (NCSC-NL, Ministry of Justice and Security)",
+      "url": "https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht",
+      "accessed_on": "2026-12-25",
+      "sha256": "6c91e62fe01d1701e7f7a6eb065094a2fb007cb9e398e33943c2b2dbf8725b3b"
+    },
+    {
+      "rule_id": "NL-CBW-CARE-010",
+      "authority": "National Cyber Security Centre Netherlands (NCSC-NL, Ministry of Justice and Security)",
+      "url": "https://www.ncsc.nl/cyberbeveiligingswet-nis2/zorgplicht",
+      "accessed_on": "2026-12-25",
+      "sha256": "4767287114c86b3a3a302b9d49402a8a08428c56b26fb28c728e7e36c9ba6d03"
+    },
+    {
+      "rule_id": "NL-CBW-REG-001",
+      "authority": "National Cyber Security Centre Netherlands (NCSC-NL, Ministry of Justice and Security)",
+      "url": "https://www.ncsc.nl/cyberbeveiligingswet-nis2/registreren",
+      "accessed_on": "2026-12-25",
+      "sha256": "11d15a9825a35763ccfc80cab286239afcf4fe0e095b3c4e6754a1564ffcdcd4"
+    }
+  ]
+}
