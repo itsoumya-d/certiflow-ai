@@ -749,3 +749,94 @@ describe('Country Packs - Germany (DE)', () => {
     ).toBe(true);
   });
 });
+
+describe('Country Packs - Netherlands (NL)', () => {
+  const packsDir = path.resolve(__dirname, '../../packs');
+
+  test('loadCountryPack loads valid Netherlands rules from packs/nl/rules.json with official URLs', () => {
+    const rules = loadCountryPack('nl', packsDir);
+    expect(rules.length).toBeGreaterThanOrEqual(4);
+    rules.forEach((rule) => {
+      expect(rule.jurisdiction).toBe('NL');
+      expect(rule.source_url).toMatch(/^https:\/\/[^/]+\.(ncsc\.nl|rijksoverheid\.nl|overheid\.nl|autoriteitpersoonsgegevens\.nl|belastingdienst\.nl)(\/|$)/);
+      expect(rule.checked_on).toBe('2026-12-25');
+    });
+  });
+
+  test('evaluateCompliancePolicy enforces Cbw 24-hour early warning (ncsc.nl/cyberbeveiligingswet-nis2/meldplicht)', () => {
+    // Source: https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht
+    expect(
+      evaluateCompliancePolicy('cbw_early_warning', { hoursElapsed: 24, significantIncident: true, earlyWarningSubmitted: false }, 'nl', { packsDir }).approved
+    ).toBe(true);
+
+    const lateEarly = evaluateCompliancePolicy(
+      'cbw_early_warning',
+      { hoursElapsed: 25, significantIncident: true, earlyWarningSubmitted: false },
+      'nl',
+      { packsDir }
+    );
+    expect(lateEarly.approved).toBe(false);
+    expect(lateEarly.ruleId).toBe('NL-CBW-EARLY-24H');
+    expect(lateEarly.source_url).toBe('https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht');
+
+    expect(
+      evaluateCompliancePolicy('cbw_early_warning', { hoursElapsed: 30, significantIncident: true, earlyWarningSubmitted: true }, 'nl', { packsDir }).approved
+    ).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces Cbw 72-hour notification and 1-month report (ncsc.nl/cyberbeveiligingswet-nis2/meldplicht)', () => {
+    // Source: https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht
+    expect(
+      evaluateCompliancePolicy('report_security_incident', { hoursElapsed: 72, notificationSubmitted: false }, 'nl', { packsDir }).approved
+    ).toBe(true);
+
+    const lateNotif = evaluateCompliancePolicy(
+      'report_security_incident',
+      { hoursElapsed: 73, notificationSubmitted: false },
+      'nl',
+      { packsDir }
+    );
+    expect(lateNotif.approved).toBe(false);
+    expect(lateNotif.ruleId).toBe('NL-CBW-NOTIF-72H');
+    expect(lateNotif.source_url).toBe('https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht');
+
+    const lateFinal = evaluateCompliancePolicy(
+      'report_security_incident',
+      { hoursElapsed: 24, notificationSubmitted: true, monthsElapsed: 2, finalReportSubmitted: false, progressReportSubmitted: false },
+      'nl',
+      { packsDir }
+    );
+    expect(lateFinal.approved).toBe(false);
+    expect(lateFinal.ruleId).toBe('NL-CBW-NOTIF-72H');
+
+    expect(
+      evaluateCompliancePolicy(
+        'report_security_incident',
+        { hoursElapsed: 24, notificationSubmitted: true, monthsElapsed: 2, progressReportSubmitted: true },
+        'nl',
+        { packsDir }
+      ).approved
+    ).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces Cbw 10 duty-of-care measures (ncsc.nl/cyberbeveiligingswet-nis2/zorgplicht)', () => {
+    // Source: https://www.ncsc.nl/cyberbeveiligingswet-nis2/zorgplicht
+    const shortCare = evaluateCompliancePolicy('cbw_duty_of_care', { implementedMeasures: 9 }, 'nl', { packsDir });
+    expect(shortCare.approved).toBe(false);
+    expect(shortCare.ruleId).toBe('NL-CBW-CARE-010');
+    expect(shortCare.source_url).toBe('https://www.ncsc.nl/cyberbeveiligingswet-nis2/zorgplicht');
+
+    expect(evaluateCompliancePolicy('cbw_duty_of_care', { implementedMeasures: 10 }, 'nl', { packsDir }).approved).toBe(true);
+  });
+
+  test('evaluateCompliancePolicy enforces Cbw MijnNCSC entity registration (ncsc.nl/cyberbeveiligingswet-nis2/registreren)', () => {
+    // Source: https://www.ncsc.nl/cyberbeveiligingswet-nis2/registreren
+    const unregistered = evaluateCompliancePolicy('cbw_entity_registration', { inScope: true, registeredOnMijnNcsc: false }, 'nl', { packsDir });
+    expect(unregistered.approved).toBe(false);
+    expect(unregistered.ruleId).toBe('NL-CBW-REG-001');
+    expect(unregistered.source_url).toBe('https://www.ncsc.nl/cyberbeveiligingswet-nis2/registreren');
+
+    expect(evaluateCompliancePolicy('cbw_entity_registration', { inScope: true, registeredOnMijnNcsc: true }, 'nl', { packsDir }).approved).toBe(true);
+    expect(evaluateCompliancePolicy('cbw_entity_registration', { inScope: false, registeredOnMijnNcsc: false }, 'nl', { packsDir }).approved).toBe(true);
+  });
+});

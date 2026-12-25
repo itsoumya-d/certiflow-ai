@@ -216,6 +216,7 @@ CertiFlow includes pluggable regulatory and compliance jurisdiction packs under 
 | `GB` | United Kingdom | Data Protection Act 2018 / UK GDPR Art 32 & 33, HMRC VAT Notice 700 s 16.6, NCSC MFA | 2026-11-30 | Active |
 | `SG` | Singapore | PDPA Protection, Breach (3 days) & Transfer Obligations, IRAS GST SGD 1,000 | rules as of 2026-12-16 | Active |
 | `DE` | Germany | BDSG § 38 DPO (20 persons), BDSG § 65 Breach (72h), UStDV § 33 EUR 250, AO § 147 (10/8/6 yrs) | rules as of 2026-12-19 | Active |
+| `NL` | Netherlands | Cyberbeveiligingswet (NIS2): 24h early warning, 72h notification & 1-month report, 10 duty-of-care measures, MijnNCSC registration | rules as of 2026-12-25 | Active |
 
 ### New Zealand (NZ) Regulatory Rules
 
@@ -272,6 +273,21 @@ Measured via `npx jest __tests__/lib/country-packs.test.ts` on 4 German federal 
 - **DE-BDSG-DBN-065**: BDSG § 65 Abs. 1 — notify supervisory authority within 72 hours of a risky personal data breach (or document reasons for delay). Source: [gesetze-im-internet.de](https://www.gesetze-im-internet.de/bdsg_2018/__65.html).
 - **DE-USTDV-INV-033**: UStDV § 33 — simplified invoice (*Kleinbetragsrechnung*) ceiling of EUR 250.00 gross. Source: [gesetze-im-internet.de](https://www.gesetze-im-internet.de/ustdv_1980/__33.html).
 - **DE-AO-RET-147**: AO § 147 Abs. 3 — statutory tax/accounting retention of 10 years (books), 8 years (booking vouchers), and 6 years (other tax records). Source: [gesetze-im-internet.de](https://www.gesetze-im-internet.de/ao_1977/__147.html).
+
+### Netherlands (NL) Regulatory Rules (`rules as of 2026-12-25`)
+
+Measured via `npx jest __tests__/lib/country-packs.test.ts` on 4 Netherlands statutory controls: **`0 / 4` NL controls checked before -> `4 / 4` NL controls checked after** (`5 / 5` NL tests passing).
+
+- **NL-CBW-EARLY-24H**: Cyberbeveiligingswet (NIS2) — early warning (*vroegtijdige waarschuwing*) via MijnNCSC within 24 hours of a significant incident. Source: [NCSC-NL Meldplicht](https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht).
+- **NL-CBW-NOTIF-72H**: Cyberbeveiligingswet (NIS2) — incident notification (*melding*) within 72 hours, plus final report (*eindverslag*) or progress report (*voortgangsverslag*) within 1 month. Source: [NCSC-NL Meldplicht](https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht).
+- **NL-CBW-CARE-010**: Cyberbeveiligingswet (NIS2) — duty of care (*zorgplicht*) requiring at least 10 mandatory risk-management measures. Source: [NCSC-NL Zorgplicht](https://www.ncsc.nl/cyberbeveiligingswet-nis2/zorgplicht).
+- **NL-CBW-REG-001**: Cyberbeveiligingswet (NIS2) — mandatory registration in the national entity register on MijnNCSC (*registratieplicht*). Source: [NCSC-NL Registreren](https://www.ncsc.nl/cyberbeveiligingswet-nis2/registreren).
+
+#### Not covered yet (NL)
+- Autoriteit Persoonsgegevens (AVG/GDPR) 72-hour personal data breach reporting portal rules (official AP pages returned HTTP 403 to automated verification on 2026-12-25 and were excluded rather than assumed).
+- Belastingdienst BTW simplified invoice and statutory retention thresholds (tested Belastingdienst URLs returned HTTP 404 on 2026-12-25 and were excluded rather than assumed).
+
+Not legal or tax advice - check the official source.
 
 #### Not covered yet (DE)
 - German state-level (*Landesbeauftragte*) supervisory specifics, BSI IT-Grundschutz / KRITIS sector obligations, and UStG § 14 e-invoicing transition dates (not verified on official pages in this pack).

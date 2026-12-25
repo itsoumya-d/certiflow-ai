@@ -1,0 +1,53 @@
+[
+  {
+    "id": "NL-CBW-EARLY-24H",
+    "name": "Cyberbeveiligingswet (NIS2) - Early Warning (24 Hours)",
+    "jurisdiction": "NL",
+    "standard": "Cyberbeveiligingswet (Cbw / NIS2) - Meldplicht",
+    "what_it_decides": "Requires organizations in scope of the Cyberbeveiligingswet to submit an early warning (vroegtijdige waarschuwing) for a significant incident via MijnNCSC within 24 hours, indicating whether the incident is suspected malicious and whether cross-border impact applies.",
+    "values": {
+      "max_early_warning_hours": 24,
+      "portal": "MijnNCSC"
+    },
+    "source_url": "https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht",
+    "checked_on": "2026-12-25"
+  },
+  {
+    "id": "NL-CBW-NOTIF-72H",
+    "name": "Cyberbeveiligingswet (NIS2) - Incident Notification (72 Hours) & Report (1 Month)",
+    "jurisdiction": "NL",
+    "standard": "Cyberbeveiligingswet (Cbw / NIS2) - Meldplicht",
+    "what_it_decides": "Requires an updated incident notification (melding) with severity, impact, and indicators of compromise within 72 hours, plus a final report (eindverslag) within 1 month — or a progress report (voortgangsverslag) at 1 month if the incident is still ongoing.",
+    "values": {
+      "max_notification_hours": 72,
+      "final_report_months": 1
+    },
+    "source_url": "https://www.ncsc.nl/cyberbeveiligingswet-nis2/meldplicht",
+    "checked_on": "2026-12-25"
+  },
+  {
+    "id": "NL-CBW-CARE-010",
+    "name": "Cyberbeveiligingswet (NIS2) - Duty of Care (10 Mandatory Measures)",
+    "jurisdiction": "NL",
+    "standard": "Cyberbeveiligingswet (Cbw / NIS2) - Zorgplicht",
+    "what_it_decides": "Requires organizations subject to the Cyberbeveiligingswet to implement at least 10 risk-management duty-of-care measures (zorgplichtmaatregelen) based on their own risk assessment.",
+    "values": {
+      "min_care_measures": 10
+    },
+    "source_url": "https://www.ncsc.nl/cyberbeveiligingswet-nis2/zorgplicht",
+    "checked_on": "2026-12-25"
+  },
+  {
+    "id": "NL-CBW-REG-001",
+    "name": "Cyberbeveiligingswet (NIS2) - Entity Registration (MijnNCSC)",
+    "jurisdiction": "NL",
+    "standard": "Cyberbeveiligingswet (Cbw / NIS2) - Registratieplicht",
+    "what_it_decides": "Legally requires organizations falling under the Cyberbeveiligingswet to register in the national entity register on MijnNCSC.",
+    "values": {
+      "registration_required": true,
+      "registry": "MijnNCSC"
+    },
+    "source_url": "https://www.ncsc.nl/cyberbeveiligingswet-nis2/registreren",
+    "checked_on": "2026-12-25"
+  }
+]
