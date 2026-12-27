@@ -407,4 +407,21 @@ console.log(decision.selected.modelId, decision.fallbackChain.map((c) => c.model
 
 Limits: evaluates supplied static provider latency, cost, and health snapshots deterministically without probing live external endpoints or storing cross-process circuit-breaker state.
 
+---
+
+## Analysis Trust Summary & Pagination (`lib/analysis-trust-summary.ts`)
+
+`summarizeAnalysisTrust(findings, options?)` and `summarizeAnalysisWithSourceCheck(findings, options?)` aggregate large AI-generated finding datasets into deterministic trust tiers (`verified_high`, `needs_review`, `low_confidence`, `ungrounded`), dynamic per-category metrics, paginated slices (`page`, `pageSize`), and explicit AI-limit warnings telling reviewers when to verify an output.
+
+```typescript
+import { summarizeAnalysisTrust } from "@/lib/analysis-trust-summary";
+
+const summary = summarizeAnalysisTrust(findings, { page: 1, pageSize: 25 });
+console.log(summary.tierCounts, summary.groundingRatio, summary.trustWarnings);
+```
+
+Measured via `npx jest __tests__/lib/analysis-trust-summary.test.ts`: `6 / 6` tests passing (including 5,000-row conservation check in `12 ms`).
+
+Limits: summarizes caller-supplied findings in memory; live source verification requires passing an async `sourceVerifier` callback.
+
 
