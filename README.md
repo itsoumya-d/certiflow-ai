@@ -96,6 +96,20 @@ Each workflow models autonomous Gemini agent navigation and telemetry evaluation
 
 See [the metadata persistence contract and credential-free failure/retry demonstration](docs/evidence-persistence.md) for storage behavior, regression commands, and prototype limitations.
 
+### What the evidence seal shows, and what it does not
+
+Every write through `/api/evidence` also appends a seal (tree size and Merkle root, chained to the
+seal before it) to `evidence-seals.jsonl`, separate from the records in `evidence.json`.
+`GET /api/evidence?format=manifest` recomputes the root and compares it with the last seal.
+
+- **Reported as `tampered` (HTTP 409):** a stored record edited, removed or added outside the app, or a
+  seal file that is missing, cut short or altered on its own. Reading never writes a new seal.
+- **Not detected:** someone who can write to **both** files can rewrite the records and build matching
+  seals, or put back older copies of both. Seals are not signed. Only a root you copied somewhere they
+  cannot write will show that.
+
+Stores created before seals existed need [one explicit step](docs/evidence-persistence.md#sealing-an-existing-store).
+
 ## `gcp-workspace-identity-governor` Integration
 
 `integrations/gcp-workspace-identity-governor/` ingests JSON compliance verdicts from [`gcp-workspace-identity-governor`](https://github.com/itsoumya-d/gcp-workspace-identity-governor) (CLI stdout or fixture files — zero copied code), deduplicates replays deterministically, and seals each record in `certiflow-ai`'s SHA-256 `MerkleLedger` with verifiable inclusion proofs.

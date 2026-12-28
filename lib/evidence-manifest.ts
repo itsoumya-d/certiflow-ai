@@ -21,10 +21,7 @@ export type EvidenceManifestResult = {
     verification: ReturnType<MerkleLedger["verifyChain"]>;
 };
 
-export function buildEvidenceManifest<T extends EvidenceManifestBase>(
-    records: readonly T[],
-    title = "CertiFlow AI evidence assessment"
-): EvidenceManifestResult {
+export function buildEvidenceLedger<T extends EvidenceManifestBase>(records: readonly T[]): MerkleLedger {
     const ledger = new MerkleLedger();
     const ordered = [...records].sort((left, right) => {
         const leftTime = left.uploadedAt || "";
@@ -43,7 +40,14 @@ export function buildEvidenceManifest<T extends EvidenceManifestBase>(
             payload: { ...record },
         });
     }
+    return ledger;
+}
 
+export function buildEvidenceManifest<T extends EvidenceManifestBase>(
+    records: readonly T[],
+    title = "CertiFlow AI evidence assessment"
+): EvidenceManifestResult {
+    const ledger = buildEvidenceLedger(records);
     return {
         ledger,
         manifest: ledger.manifest(),

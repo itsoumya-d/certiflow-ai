@@ -1,5 +1,6 @@
 import { evidenceAnalysisSchema, evidenceFileKind, type EvidenceAnalysis } from "@/lib/evidence-analysis";
-import { buildEvidenceManifest } from "@/lib/evidence-manifest";
+import { buildEvidenceLedger, buildEvidenceManifest } from "@/lib/evidence-manifest";
+import { createSeal, parseSealChain, verifyAgainstSeal, type EvidenceSeal, type SealChain, type SealVerification } from "@/lib/evidence-seal";
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth/next";
 import { Session } from "next-auth";
@@ -32,8 +33,52 @@ interface EvidenceMetadata {
 
 // Persistence Layer (JSON File) - Replaces In-Memory Map
 const DB_PATH = path.join(process.cwd(), "evidence.json");
+// Seals live apart from the records they protect, one JSON line per write.
+const SEAL_PATH = path.join(process.cwd(), "evidence-seals.jsonl");
 
-function loadEvidence(): Map<string, EvidenceMetadata> {
+interface LoadedEvidence {
+    store: Map<string, EvidenceMetadata>;
+    sealChain: SealChain | null;
+    integrity: SealVerification;
+}
+
+class EvidenceTamperedError extends Error {}
+
+const tamperedResponse = (integrity: SealVerification) => NextResponse.json(
+    {
+        error: integrity.reason === "seal missing"
+            ? "Evidence store has no seal, so its integrity cannot be shown"
+            : "Evidence store does not match its seal",
+        verification: integrity,
+    },
+    { status: 409 }
+);
+
+function readSealChain(): SealChain | null {
+    let text: string;
+    try {
+        text = fs.readFileSync(SEAL_PATH, "utf-8");
+    } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return { seals: [], leaves: [] };
+        throw error;
+    }
+    try {
+        return parseSealChain(text);
+    } catch (error) {
+        console.error("Evidence seal chain is broken:", error);
+        return null;
+    }
+}
+
+// Reading never writes a seal: a mismatch is reported, not repaired.
+function loadEvidence(): LoadedEvidence {
+    const store = readEvidenceStore();
+    const sealChain = readSealChain();
+    const integrity = verifyAgainstSeal(buildEvidenceLedger(Array.from(store.values())), sealChain);
+    return { store, sealChain, integrity };
+}
+
+function readEvidenceStore(): Map<string, EvidenceMetadata> {
     let data: string;
     try {
         data = fs.readFileSync(DB_PATH, "utf-8");
@@ -65,8 +110,52 @@ function loadEvidence(): Map<string, EvidenceMetadata> {
     return store;
 }
 
-function saveEvidence(store: Map<string, EvidenceMetadata>) {
+function appendSeal(seal: EvidenceSeal) {
+    // Plain appends keep working when an operator makes the file append-only.
+    try {
+        fs.appendFileSync(SEAL_PATH, `${JSON.stringify(seal)}\n`, { mode: 0o600 });
+    } catch (error) {
+        // A full disk can leave half a line behind. Drop it, keep whole seals.
+        try {
+            const text = fs.readFileSync(SEAL_PATH, "utf-8");
+            const whole = text.slice(0, text.lastIndexOf("\n") + 1);
+            if (whole !== text) fs.truncateSync(SEAL_PATH, Buffer.byteLength(whole));
+        } catch (cleanupError) {
+            if ((cleanupError as NodeJS.ErrnoException).code !== "ENOENT") {
+                console.error("Failed to clean up a partial evidence seal:", cleanupError);
+            }
+        }
+        throw error;
+    }
+}
+
+// Save a changed store and extend the seal chain. The caller loaded and changed
+// it in the same synchronous step, so `integrity` describes the data before the change.
+function saveEvidence({ store, sealChain, integrity }: LoadedEvidence) {
+    // A store with no seal at all still accepts writes but stays unsealed:
+    // sealing here would vouch for records nobody has checked.
+    const unsealed = integrity.reason === "seal missing";
+    if (!unsealed && (!integrity.valid || !sealChain)) {
+        throw new EvidenceTamperedError("Evidence store does not match its seal");
+    }
+
+    const previous = fs.existsSync(DB_PATH) ? fs.readFileSync(DB_PATH, "utf-8") : null;
     const data = JSON.stringify(Array.from(store.entries()), null, 2);
+    writeEvidenceStore(data);
+    if (unsealed || !sealChain) return;
+    try {
+        // Seal what was written, not the in-memory objects it came from.
+        const written = (JSON.parse(data) as [string, EvidenceMetadata][]).map(([, record]) => record);
+        appendSeal(createSeal(buildEvidenceLedger(written), sealChain, "write"));
+    } catch (error) {
+        // Without its seal the write would read as tampering, so undo it.
+        if (previous === null) fs.unlinkSync(DB_PATH);
+        else writeEvidenceStore(previous);
+        throw error;
+    }
+}
+
+function writeEvidenceStore(data: string) {
     // Same-directory rename leaves the previous file intact if writing fails.
     // This is a single-process demo store, not cross-process transaction isolation.
     const temporaryPath = `${DB_PATH}.${randomUUID()}.tmp`;
@@ -178,7 +267,7 @@ export async function POST(request: NextRequest) {
 
         // Store metadata
         const evidenceStore = loadEvidence();
-        evidenceStore.set(evidence.id, evidence);
+        evidenceStore.store.set(evidence.id, evidence);
         saveEvidence(evidenceStore);
 
         // Await text analysis; never simulate content extraction for binary metadata.
@@ -186,10 +275,10 @@ export async function POST(request: NextRequest) {
             try {
                 // Reload fresh state to minimize race conditions
                 let currentStore = loadEvidence();
-                const storedEvidence = currentStore.get(evidence.id);
+                const storedEvidence = currentStore.store.get(evidence.id);
                 if (!storedEvidence) return;
                 storedEvidence.status = "analyzing";
-                currentStore.set(evidence.id, storedEvidence);
+                currentStore.store.set(evidence.id, storedEvidence);
                 saveEvidence(currentStore);
                 resultStatus = "analyzing";
 
@@ -200,7 +289,7 @@ export async function POST(request: NextRequest) {
 
                 // Update evidence with result
                 currentStore = loadEvidence(); // Reload again
-                const finalEvidence = currentStore.get(evidence.id);
+                const finalEvidence = currentStore.store.get(evidence.id);
                 if (finalEvidence) {
                     finalEvidence.status = "review_required";
                     finalEvidence.analysisProvenance = { source: "document-text", analyzer: "gemini", analyzedAt: new Date().toISOString() };
@@ -210,7 +299,7 @@ export async function POST(request: NextRequest) {
                         riskLevel: analysis.riskLevel,
                         summary: analysis.summary
                     };
-                    currentStore.set(evidence.id, finalEvidence);
+                    currentStore.store.set(evidence.id, finalEvidence);
                     saveEvidence(currentStore);
                     resultStatus = "review_required";
                 }
@@ -218,10 +307,10 @@ export async function POST(request: NextRequest) {
                 console.error("Async analysis failed:", error);
                 try {
                     const currentStore = loadEvidence();
-                    const failedEvidence = currentStore.get(evidence.id);
+                    const failedEvidence = currentStore.store.get(evidence.id);
                     if (failedEvidence) {
                         failedEvidence.status = "failed";
-                        currentStore.set(evidence.id, failedEvidence);
+                        currentStore.store.set(evidence.id, failedEvidence);
                         saveEvidence(currentStore);
                         resultStatus = "failed";
                     }
@@ -245,6 +334,7 @@ export async function POST(request: NextRequest) {
         });
     } catch (error) {
         console.error("Evidence upload error:", error);
+        if (error instanceof EvidenceTamperedError) return NextResponse.json({ error: error.message }, { status: 409 });
         return NextResponse.json(
             { error: "Failed to upload evidence" },
             { status: 500 }
@@ -264,7 +354,7 @@ export async function GET(request: NextRequest) {
             );
         }
 
-        const evidenceStore = loadEvidence();
+        const { store: evidenceStore, integrity } = loadEvidence();
         const { searchParams } = new URL(request.url);
         const id = searchParams.get("id");
         const framework = searchParams.get("framework");
@@ -272,6 +362,7 @@ export async function GET(request: NextRequest) {
         const format = searchParams.get("format");
 
         if (format === "manifest" || format === "oscal") {
+            if (!integrity.valid) return tamperedResponse(integrity);
             const built = buildEvidenceManifest(Array.from(evidenceStore.values()));
             if (!built.verification.valid) {
                 return NextResponse.json(
@@ -288,7 +379,7 @@ export async function GET(request: NextRequest) {
             }
             return NextResponse.json({
                 manifest: built.manifest,
-                verification: built.verification,
+                verification: integrity,
                 oscal: { available: true, endpoint: "/api/evidence?format=oscal" },
             });
         }
@@ -302,7 +393,7 @@ export async function GET(request: NextRequest) {
                     { status: 404 }
                 );
             }
-            return NextResponse.json({ evidence: evidence.status === "verified" ? { ...evidence, status: "review_required" } : evidence });
+            return NextResponse.json({ evidence: evidence.status === "verified" ? { ...evidence, status: "review_required" } : evidence, integrity });
         }
 
         // List all evidence with optional filters
@@ -324,6 +415,8 @@ export async function GET(request: NextRequest) {
         return NextResponse.json({
             evidence: evidenceList,
             total: evidenceList.length,
+            // Omitted only for a brand new store, which has nothing to vouch for.
+            ...(integrity.status === "empty" ? {} : { integrity }),
         });
     } catch (error) {
         console.error("Evidence list error:", error);
@@ -331,6 +424,45 @@ export async function GET(request: NextRequest) {
             { error: "Failed to retrieve evidence" },
             { status: 500 }
         );
+    }
+}
+
+// Give a store that predates seals its first one. Never called by the app itself.
+// The caller must name the root they reviewed, so this cannot bless other bytes.
+function sealExistingStore(expectedRoot: string): SealVerification | null {
+    const { store, sealChain, integrity } = loadEvidence();
+    if (integrity.reason !== "seal missing" || integrity.root !== expectedRoot || !sealChain) return null;
+    appendSeal(createSeal(buildEvidenceLedger(Array.from(store.values())), sealChain, "first-seal"));
+    return loadEvidence().integrity;
+}
+
+// PATCH - Seal a store that has records but no seal (admin only, one time)
+export async function PATCH(request: NextRequest) {
+    try {
+        const session = (await getServerSession(authOptions)) as Session | null;
+        if (!session?.user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        if (session.user.role !== "admin") {
+            return NextResponse.json({ error: "Only admins can seal the evidence store" }, { status: 403 });
+        }
+
+        const body = await request.json().catch(() => null) as { operation?: unknown; expectedRoot?: unknown } | null;
+        if (body?.operation !== "seal-existing-store" || typeof body.expectedRoot !== "string") {
+            return NextResponse.json(
+                { error: 'Expected { "operation": "seal-existing-store", "expectedRoot": "<root you reviewed>" }' },
+                { status: 400 }
+            );
+        }
+        const verification = sealExistingStore(body.expectedRoot);
+        if (!verification) {
+            return NextResponse.json(
+                { error: "Not sealed: the store is empty, already has a seal file, or has a different root" },
+                { status: 409 }
+            );
+        }
+        return NextResponse.json({ success: true, verification });
+    } catch (error) {
+        console.error("Evidence seal error:", error);
+        return NextResponse.json({ error: "Failed to seal evidence" }, { status: 500 });
     }
 }
 
@@ -366,7 +498,7 @@ export async function DELETE(request: NextRequest) {
         }
 
         const evidenceStore = loadEvidence();
-        const deleted = evidenceStore.delete(id);
+        const deleted = evidenceStore.store.delete(id);
 
         if (!deleted) {
             return NextResponse.json(
@@ -383,6 +515,7 @@ export async function DELETE(request: NextRequest) {
         });
     } catch (error) {
         console.error("Evidence delete error:", error);
+        if (error instanceof EvidenceTamperedError) return NextResponse.json({ error: error.message }, { status: 409 });
         return NextResponse.json(
             { error: "Failed to delete evidence" },
             { status: 500 }
