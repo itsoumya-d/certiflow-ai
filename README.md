@@ -77,6 +77,19 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) — you're in.
 
+### One-Command Setup (Make & Docker)
+
+Use the root `Makefile` for repeatable local runs, benchmarks, and container builds (`Dockerfile` targets `node:22-bookworm-slim` with Next.js `output: "standalone"` pinned to the repo root and non-root user `nextjs`):
+
+```bash
+make install       # npm ci
+make dev           # start Next.js dev server
+make test          # run Jest unit and integration tests
+make bench         # run Merkle ledger & cost-governance benchmarks
+make check         # typecheck, lint, test, example, and production build
+make docker-build  # build standalone production container image
+```
+
 ---
 
 ## 🤖 Built-In Compliance Workflows
