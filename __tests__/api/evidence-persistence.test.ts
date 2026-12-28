@@ -17,9 +17,11 @@ jest.mock('fs', () => ({
     writeFileSync: jest.fn(),
     renameSync: jest.fn(),
     unlinkSync: jest.fn(),
+    appendFileSync: jest.fn(),
 }))
 
 const DB_PATH = path.join(process.cwd(), 'evidence.json')
+const SEAL_PATH = path.join(process.cwd(), 'evidence-seals.jsonl')
 const files = new Map<string, string>()
 const session = jest.mocked(getServerSession)
 const analyze = jest.mocked(analyzeDocument)
@@ -66,6 +68,7 @@ beforeEach(() => {
         files.delete(String(from))
     })
     unlink.mockImplementation(p => { files.delete(String(p)) })
+    jest.mocked(fs.appendFileSync).mockImplementation((p, data) => { files.set(String(p), (files.get(String(p)) ?? '') + String(data)) })
     jest.spyOn(console, 'error').mockImplementation(() => {})
 })
 afterEach(async () => {
@@ -213,7 +216,7 @@ describe('actual evidence route persistence', () => {
         const fresh = (await (await GET(request(id))).json()).evidence
         expect(fresh.status).toBe('failed')
         expect(fresh.analysisResult).toBeUndefined()
-        expect([...files.keys()]).toEqual([DB_PATH])
+        expect([...files.keys()]).toEqual([DB_PATH, SEAL_PATH])
     })
 
     it('handles a failed background read and failed fallback read', async () => {
@@ -226,7 +229,7 @@ describe('actual evidence route persistence', () => {
         await settleAnalysis()
         expect(console.error).toHaveBeenCalledWith('Failed to persist analysis failure:', expect.any(Error))
         expect(JSON.parse(files.get(DB_PATH)!)[0][1].status).toBe('analyzing')
-        expect([...files.keys()]).toEqual([DB_PATH])
+        expect([...files.keys()]).toEqual([DB_PATH, SEAL_PATH])
     })
 
     it('never deletes another temporary file after an exclusive-create collision', async () => {
@@ -278,7 +281,7 @@ describe('actual evidence route persistence', () => {
         await settleAnalysis()
         expect((await (await GET(request(id))).json()).evidence.status).toBe('analyzing')
         expect(console.error).toHaveBeenCalledWith('Failed to persist analysis failure:', expect.any(Error))
-        expect([...files.keys()]).toEqual([DB_PATH])
+        expect([...files.keys()]).toEqual([DB_PATH, SEAL_PATH])
     })
 })
 

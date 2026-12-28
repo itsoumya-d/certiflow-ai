@@ -290,6 +290,9 @@ export class MerkleLedger {
         if (snapshot.version !== 1 || !Array.isArray(snapshot.records)) {
             throw new Error("unsupported ledger snapshot");
         }
+        if (snapshot.algorithm !== "SHA-256") {
+            throw new Error("unsupported ledger algorithm");
+        }
         const ledger = new MerkleLedger();
         for (const raw of snapshot.records) {
             if (raw === null || typeof raw !== "object") {
@@ -314,7 +317,10 @@ export class MerkleLedger {
         if (!verification.valid) {
             throw new Error(`ledger verification failed at record ${verification.brokenAt}: ${verification.reason}`);
         }
-        if (snapshot.root && snapshot.root !== ledger.root()) {
+        if (snapshot.size !== ledger.size) {
+            throw new Error("ledger size does not match the records");
+        }
+        if (snapshot.root !== ledger.root()) {
             throw new Error("ledger root does not match the records");
         }
         return ledger;

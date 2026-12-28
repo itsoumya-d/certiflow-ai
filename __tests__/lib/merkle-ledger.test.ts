@@ -114,6 +114,21 @@ describe('MerkleLedger', () => {
         expect(() => MerkleLedger.fromJSON(snapshot)).toThrow(/root does not match/);
     });
 
+    it.each([
+        ['root', undefined, /root does not match/],
+        ['root', '', /root does not match/],
+        ['algorithm', undefined, /unsupported ledger algorithm/],
+        ['algorithm', 'MD5', /unsupported ledger algorithm/],
+        ['size', undefined, /size does not match/],
+        ['size', 3, /size does not match/],
+        ['size', '4', /size does not match/],
+    ])('rejects a snapshot whose %s is %p', (field, value, message) => {
+        const snapshot = JSON.parse(JSON.stringify(buildLedger().toJSON()));
+        snapshot[field] = value;
+
+        expect(() => MerkleLedger.fromJSON(snapshot)).toThrow(message);
+    });
+
     it('round-trips a snapshot and manifest', () => {
         const ledger = buildLedger();
         const restored = MerkleLedger.fromJSON(ledger.toJSON());
