@@ -1,12 +1,13 @@
 # Evidence integrity: Merkle ledger + OSCAL export
 
-CertiFlow AI now has a tamper-evident evidence layer for SOC 2 and ISO 27001 workflows. Every evidence record is hash-chained and committed to a SHA-256 Merkle tree. The OSCAL exporter turns the ledger into an `assessment-results` document whose metadata carries the Merkle root, so a reviewer can verify that the evidence set has not changed after export.
+CertiFlow AI now has a tamper-evident evidence layer for SOC 2 and ISO 27001 workflows. Every evidence record is hash-chained and committed to a SHA-256 Merkle tree. The OSCAL exporter turns the ledger into an `assessment-results` document whose metadata carries the Merkle root, so a reviewer who kept that export can check whether the evidence set has changed since.
 
 ## Files
 
 | File | Purpose |
 |---|---|
 | `lib/merkle-ledger.ts` | Append-only evidence records, hash chain, Merkle root, inclusion proofs, tamper verification, snapshot/manifest serialization |
+| `lib/evidence-seal.ts` | Stored commitments (size, root, previous seal hash) that the evidence API compares its records with |
 | `lib/oscal.ts` | OSCAL 1.1.2-shaped `assessment-results` export with observations, findings and the Merkle root |
 | `__tests__/lib/merkle-ledger.test.ts` | Determinism, inclusion proofs, tamper detection, snapshot round-trip |
 | `__tests__/lib/oscal.test.ts` | Metadata, reviewed controls, observations, satisfied/not-satisfied findings |
@@ -40,7 +41,7 @@ MerkleLedger.verifyInclusion(record.recordHash, proof); // true
 ledger.verifyChain(); // { valid: true, root: "..." }
 ```
 
-Persist `ledger.toJSON()` and reload it with `MerkleLedger.fromJSON(snapshot)`. Reloading verifies the hash chain, every payload hash and the stored root; a tampered payload, record hash or root throws.
+Persist `ledger.toJSON()` and reload it with `MerkleLedger.fromJSON(snapshot)`. Reloading verifies the hash chain, every payload hash and the stored root; a tampered payload, record hash or root throws, and so does a snapshot whose `algorithm`, `size` or `root` is missing or wrong.
 
 ## OSCAL export
 
@@ -67,6 +68,8 @@ This is a minimal, schema-shaped assessment-results document, not a full OSCAL S
 ## Guarantees and limits
 
 - **Tamper evidence:** changing a payload, a record hash, a previous hash or the root is detected on reload or verification.
+- **A snapshot only vouches for itself:** someone who rewrites every record hash and the root in the same file gets a snapshot that loads. Compare the root with one stored elsewhere.
+- **Evidence API:** the web app compares its records with seals kept in a separate file. See [evidence seals](evidence-persistence.md#evidence-seals) for what that catches and what it does not.
 - **Inclusion proofs:** a single evidence record can be proved against the root without revealing the full ledger.
 - **Server-side only:** the implementation uses `node:crypto`; do not import it into client components.
 - **Not a substitute for signatures:** the ledger proves internal consistency. For third-party non-repudiation, sign the root with a KMS key and store the signature alongside the manifest.
