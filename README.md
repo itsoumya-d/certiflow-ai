@@ -437,4 +437,24 @@ Measured via `npx jest __tests__/lib/analysis-trust-summary.test.ts`: `6 / 6` te
 
 Limits: summarizes caller-supplied findings in memory; live source verification requires passing an async `sourceVerifier` callback.
 
+---
+
+## Build-and-Run SLA Audit (`lib/build-run-sla.ts`)
+
+`evaluateBuildRunSla(incidents, options?)` checks production support queues against `DEFAULT_SLA_POLICY` (`P1`–`P4` response and resolution minutes), L3/P1 escalation ownership, change dependency impact sign-off, and handover runbook links. Every failed control returns its clause (`BR-SLA-01`, `BR-SLA-02`, `BR-ESC-01`, `BR-CHG-01`, `BR-OPS-01`), `why`, and `nextAction`.
+
+```typescript
+import { evaluateBuildRunSla } from "@/lib/build-run-sla";
+
+const report = evaluateBuildRunSla(incidents, {
+  nowIso: "2026-12-29T10:00:00.000Z",
+  dependencyLoader: (svc) => dependencyCatalog[svc] ?? [],
+});
+console.log(report.controlsChecked, report.breachedIds, report.escalations);
+```
+
+Measured via `npx jest __tests__/lib/build-run-sla.test.ts`: `0 / 5` -> **`5 / 5`** Build-and-Run controls checked automatically (`7 / 7` tests passing, zero new dependencies).
+
+Limits: evaluates caller-supplied incident snapshots and optional `dependencyLoader` callbacks; live ticket queue polling (Jira/ServiceNow/PagerDuty) is out of scope.
+
 
