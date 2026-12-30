@@ -2,7 +2,26 @@
 
 ### Autonomous GRC & Agent Telemetry Simulator *(Functional Prototype)*
 
-> Stop manually chasing compliance evidence. Explore autonomous agent-driven compliance verification.
+Automated compliance evidence verification and tamper-evident audit ledger simulator in TypeScript (`Next.js`), running locally against deterministic cloud telemetry fixtures and an in-memory store with no live IAM credentials required.
+
+## Verified Status & Measured Numbers (`main` CI `52493968973`)
+
+- **Test suite:** **`27 / 27` suites, `251 / 251` Jest tests passing** on Node `22.x` & `24.x` (`CI` run `52493968973`).
+- **Build-and-run SLA & handover check (`lib/build-run-sla.ts`):** `0 / 5` -> **`5 / 5`** controls verified automatically.
+- **Ledger & hashing benchmark (`results/2026-11-27.md`, Node `v22.23.1` arm64):**
+  - Merkle ledger append & root calculation (`1,000` ops): **`55.71 ms`** total (`0.0557 ms/op`, `17,951 ops/s`)
+  - Merkle inclusion proof verification (`500` ops): **`6.77 ms`** total (`0.0135 ms/op`, `73,865 ops/s`)
+  - Inference spend governance & budget check (`1,000` ops): **`166.56 ms`** total (`0.1666 ms/op`, `6,004 ops/s`)
+  - Canonical JSON serialization & SHA-256 (`2,000` ops): **`22 ms`** total (`0.011 ms/op`, `90,919 ops/s`)
+
+## Run Locally
+
+```bash
+npm ci
+npm test                 # 27 suites, 251 tests
+npm run example          # runs examples/quickstart.mjs with cryptographic proof check
+npm run lint && npm run build
+```
 
 [![CI](https://github.com/itsoumya-d/certiflow-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/itsoumya-d/certiflow-ai/actions/workflows/ci.yml)
 [![Maturity: Prototype Simulation](https://img.shields.io/badge/Maturity-Prototype%20Simulation-orange.svg)](#-architecture--simulation-boundaries)
