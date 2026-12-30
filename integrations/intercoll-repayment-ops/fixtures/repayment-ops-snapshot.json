@@ -1,0 +1,60 @@
+{
+  "health": {
+    "status": "ok"
+  },
+  "accounts": [
+    {
+      "accountId": "DM-1042",
+      "balance": 4820,
+      "arrears": 320,
+      "hardship": "None",
+      "hasActivePlan": false,
+      "daysSinceContact": 12,
+      "nextAction": "Offer affordable plan"
+    },
+    {
+      "accountId": "DM-2087",
+      "balance": 12750,
+      "arrears": 850,
+      "hardship": "FinancialHardship",
+      "hasActivePlan": false,
+      "daysSinceContact": 4,
+      "nextAction": "Hold collections for hardship review"
+    },
+    {
+      "accountId": "DM-3311",
+      "balance": 2380,
+      "arrears": 0,
+      "hardship": "BreathingSpace",
+      "hasActivePlan": true,
+      "daysSinceContact": 4,
+      "nextAction": "Pause contact during breathing space"
+    }
+  ],
+  "audit": [
+    {
+      "accountId": "DM-1042",
+      "action": "plan.created",
+      "detail": "130.00 Weekly",
+      "at": "2026-12-30T08:00:00.000Z"
+    },
+    {
+      "accountId": "DM-2087",
+      "action": "hardship.flagged",
+      "detail": "FinancialHardship review opened",
+      "at": "2026-12-30T08:05:00.000Z"
+    },
+    {
+      "accountId": "DM-3311",
+      "action": "breathing-space.started",
+      "detail": "30-day breathing space pause",
+      "at": "2026-12-30T08:10:00.000Z"
+    },
+    {
+      "accountId": "DM-1042",
+      "action": "visit.recorded",
+      "detail": "AgreedPlan",
+      "at": "2026-12-30T08:15:00.000Z"
+    }
+  ]
+}

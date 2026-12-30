@@ -476,4 +476,12 @@ Measured via `npx jest __tests__/lib/build-run-sla.test.ts`: `0 / 5` -> **`5 / 5
 
 Limits: evaluates caller-supplied incident snapshots and optional `dependencyLoader` callbacks; live ticket queue polling (Jira/ServiceNow/PagerDuty) is out of scope.
 
+---
+
+## Integration: `certiflow-ai` + `intercoll-repayment-ops`
+
+Together, `certiflow-ai` and `intercoll-repayment-ops` pull public repayment-ops `/health`, `/api/accounts`, and `/api/audit` records (or snapshot JSON), verify them with Zod, flag protected hardship/breathing-space accounts, and seal unique audit events into `MerkleLedger` with inclusion proofs (`4/4` fixture events ingested, `2` protected accounts flagged, `0` duplicates on replay).
+Run: `node integrations/intercoll-repayment-ops/example.mjs` (`npx jest __tests__/lib/repayment-ops-integration.test.ts`).
+Limits: read-only audit ingestion via public HTTP/JSON contracts; does not mutate repayment plans or execute payments.
+
 
