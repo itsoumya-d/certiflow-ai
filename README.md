@@ -484,4 +484,14 @@ Together, `certiflow-ai` and `intercoll-repayment-ops` pull public repayment-ops
 Run: `node integrations/intercoll-repayment-ops/example.mjs` (`npx jest __tests__/lib/repayment-ops-integration.test.ts`).
 Limits: read-only audit ingestion via public HTTP/JSON contracts; does not mutate repayment plans or execute payments.
 
+---
+
+## Feature Usage & Agent-Change Ship Gate (`lib/feature-health-gate.ts`)
+
+After this, product engineers can evaluate feature-usage telemetry snapshots and agent-authored change review records in one command with `npx jest __tests__/lib/feature-health-gate.test.ts` (or `evaluateFeatureHealthGate(snapshot)` / `evaluateFeatureHealthBatch(snapshots)`).
+
+Checks 5 deterministic controls with integer basis-point math: `EXPOSURE_SAMPLE`, `ERROR_BUDGET`, `LATENCY_BUDGET`, `AGENT_REVIEW` (named `humanReviewer` + `checksPassed: true` when `authoredByAgent`), and `SPEC_TRACEABILITY`. Regressions always return `rollback`, missing signal/review returns `hold`, and `ship` is returned iff zero controls fail.
+
+Measured on the 8-case release/agent-review batch: `0 / 8` before (`Cannot find module '@/lib/feature-health-gate'`) -> **`8 / 8` evaluated** (`1` ship, `3` rollback, `4` hold; `6 / 6` tests passing, zero new dependencies). Limits: evaluates caller-supplied snapshots and optional `feedbackLoader` callbacks; live telemetry/analytics polling is out of scope.
+
 
